@@ -276,7 +276,7 @@
               <div>
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-[#8A86A3] mb-1">Mata Pelajaran</label>
                 <div class="flex gap-1">
-                  <select id="filterMapel" onchange="onContextChange()" class="w-full rounded-xl border border-[#E5E3F1] bg-[#F9F8FD] px-2.5 py-2 text-xs font-bold text-[#1E1B3A] focus:outline-none focus:border-[#6C3FF5]"></select>
+                  <select id="filterMapel" onchange="onMapelChange()" class="w-full rounded-xl border border-[#E5E3F1] bg-[#F9F8FD] px-2.5 py-2 text-xs font-bold text-[#1E1B3A] focus:outline-none focus:border-[#6C3FF5]"></select>
                   <button type="button" onclick="promptAddCustomMapel()" class="px-2 rounded-xl border border-[#E5E3F1] text-[#6C3FF5] hover:bg-[#F2EEFE]" title="Tambah Mapel"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
                 </div>
               </div>
@@ -926,6 +926,7 @@
       hiddenClasses: JSON.parse(localStorage.getItem('sinilai_hidden_classes') || '[]'),
       customMapels: JSON.parse(localStorage.getItem('sinilai_custom_mapels') || '[]'),
       selectedClasses: JSON.parse(localStorage.getItem('sinilai_selected_classes') || '[]'),
+      mapelClasses: JSON.parse(localStorage.getItem('sinilai_mapel_classes') || '{}'),
       usedMapels: JSON.parse(localStorage.getItem('sinilai_used_mapels') || '[]'),
       activeTab: 'nilai',
       scoreMode: 'all',
@@ -1130,12 +1131,41 @@
       localStorage.setItem('sinilai_local_db', JSON.stringify({ settings: state.settings, students: state.students, grades: state.grades, topics: state.topics }));
     }
 
+    function saveMapelClassesBinding() {
+      const mapel = document.getElementById('filterMapel')?.value || state.settings.MataPelajaran;
+      if (!mapel) return;
+      state.mapelClasses[mapel] = [...getSelectedClasses()];
+      localStorage.setItem('sinilai_mapel_classes', JSON.stringify(state.mapelClasses));
+    }
+
+    function applyClassesForMapel(mapel) {
+      const all = getAllClassesForJenjang();
+      let mapped = Array.isArray(state.mapelClasses[mapel]) ? state.mapelClasses[mapel].filter(c => all.includes(c)) : [];
+      if (!mapped.length) {
+        // Cek apakah mapel ini sudah punya nilai di kelas tertentu
+        const gradedClasses = Array.from(new Set(
+          state.grades.filter(g => g.MataPelajaran === mapel && all.includes(g.Kelas)).map(g => g.Kelas)
+        ));
+        if (gradedClasses.length) {
+          mapped = gradedClasses;
+        } else {
+          const fallback = all.includes(state.settings.Kelas) ? state.settings.Kelas : (all[0] || '7J');
+          mapped = [fallback];
+        }
+        state.mapelClasses[mapel] = mapped;
+        localStorage.setItem('sinilai_mapel_classes', JSON.stringify(state.mapelClasses));
+      }
+      state.selectedClasses = mapped;
+      localStorage.setItem('sinilai_selected_classes', JSON.stringify(mapped));
+    }
+
     function syncFiltersFromSettings() {
       document.getElementById('filterJenjang').value = state.settings.Jenjang || 'SMP/MTs';
-      populateClassOptions();
-      document.getElementById('filterSemester').value = state.settings.Semester || 'Ganjil';
       populateMapelOptions();
       if (state.settings.MataPelajaran) document.getElementById('filterMapel').value = state.settings.MataPelajaran;
+      applyClassesForMapel(document.getElementById('filterMapel').value);
+      populateClassOptions();
+      document.getElementById('filterSemester').value = state.settings.Semester || 'Ganjil';
     }
 
     function getAllClassesForJenjang() {
@@ -1240,6 +1270,7 @@
       }
       state.selectedClasses = list;
       localStorage.setItem('sinilai_selected_classes', JSON.stringify(list));
+      saveMapelClassesBinding();
       populateClassOptions();
       onContextChange();
     }
@@ -1248,6 +1279,7 @@
       const all = getAllClassesForJenjang();
       state.selectedClasses = allFlag ? [...all] : [all[0] || '7J'];
       localStorage.setItem('sinilai_selected_classes', JSON.stringify(state.selectedClasses));
+      saveMapelClassesBinding();
       populateClassOptions();
       onContextChange();
     }
@@ -1263,7 +1295,14 @@
 
     function onJenjangChange() {
       state.settings.Jenjang = document.getElementById('filterJenjang').value;
-      state.selectedClasses = [];
+      const mapel = document.getElementById('filterMapel').value;
+      applyClassesForMapel(mapel);
+      populateClassOptions();
+      onContextChange();
+    }
+    function onMapelChange() {
+      const mapel = document.getElementById('filterMapel').value;
+      applyClassesForMapel(mapel);
       populateClassOptions();
       onContextChange();
     }
@@ -1272,6 +1311,7 @@
       state.settings.Kelas = getSelectedClasses()[0];
       state.settings.Semester = document.getElementById('filterSemester').value;
       state.settings.MataPelajaran = document.getElementById('filterMapel').value;
+      saveMapelClassesBinding();
       if (state.settings.MataPelajaran && !state.usedMapels.includes(state.settings.MataPelajaran)) {
         state.usedMapels.push(state.settings.MataPelajaran);
         localStorage.setItem('sinilai_used_mapels', JSON.stringify(state.usedMapels.slice(-8)));
@@ -1288,6 +1328,7 @@
       localStorage.setItem('sinilai_hidden_classes', JSON.stringify(state.hiddenClasses));
       if (!state.customClasses.includes(val)) { state.customClasses.push(val); localStorage.setItem('sinilai_custom_classes', JSON.stringify(state.customClasses)); }
       if (!state.selectedClasses.includes(val)) state.selectedClasses.push(val);
+      saveMapelClassesBinding();
       populateClassOptions();
       onContextChange();
     }
@@ -1335,7 +1376,7 @@
       if (!state.customMapels.includes(val)) { state.customMapels.push(val); localStorage.setItem('sinilai_custom_mapels', JSON.stringify(state.customMapels)); }
       populateMapelOptions();
       document.getElementById('filterMapel').value = val;
-      onContextChange();
+      onMapelChange();
     }
 
     function debouncedSearch() {
@@ -1365,31 +1406,29 @@
       const mapelWrap = document.getElementById('quickMapelPills');
       if (!classWrap || !mapelWrap) return;
 
-      const allJenjangClasses = getAllClassesForJenjang();
-      const classesWithData = state.students.filter(s => s.Status !== 'Nonaktif').map(s => s.Kelas).filter(Boolean);
+      const activeMapel = document.getElementById('filterMapel').value;
       const selected = getSelectedClasses();
-      const quickClasses = Array.from(new Set([...classesWithData, ...selected, ...allJenjangClasses.slice(0, 6)])).filter(c => allJenjangClasses.includes(c));
+      const mapelClasses = (Array.isArray(state.mapelClasses[activeMapel]) && state.mapelClasses[activeMapel].length)
+        ? state.mapelClasses[activeMapel]
+        : selected;
 
       let classHtml = '';
-      if (selected.length > 1) {
-        classHtml += `<button type="button" onclick="selectAllClasses(true)" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#6C3FF5] text-white shadow-sm">${selected.length} Kelas Aktif</button>`;
+      if (mapelClasses.length > 1) {
+        const showingAll = selected.length === mapelClasses.length;
+        classHtml += `<button type="button" onclick="quickSelectAllMapelClasses()" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${showingAll ? 'bg-[#6C3FF5] text-white shadow-sm' : 'bg-[#EFEAFE] text-[#5429D6]'}">Semua (${mapelClasses.length} Kelas)</button>`;
       }
-      classHtml += quickClasses.map(c => {
+      classHtml += mapelClasses.map(c => {
         const isSingleActive = selected.length === 1 && selected[0] === c;
-        const isChecked = selected.includes(c);
         const cnt = state.students.filter(s => s.Kelas === c && s.Status !== 'Nonaktif').length;
         const clsStyle = isSingleActive
           ? 'bg-[#6C3FF5] text-white shadow-sm'
-          : isChecked
-            ? 'bg-[#EFEAFE] text-[#5429D6] border border-[#D7CCFC]'
-            : 'bg-[#F6F5FB] text-[#5C587A] hover:bg-[#EFEAFE] hover:text-[#6C3FF5]';
+          : 'bg-[#F6F5FB] text-[#5C587A] hover:bg-[#EFEAFE] hover:text-[#6C3FF5]';
         return `<button type="button" onclick="quickSelectClass('${escapeHtml(c)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${clsStyle}">${escapeHtml(c)}${cnt > 0 ? ` <span class="opacity-75 font-semibold">(${cnt})</span>` : ''}</button>`;
       }).join('');
       classWrap.innerHTML = classHtml;
 
-      const activeMapel = document.getElementById('filterMapel').value;
       const fromGrades = state.grades.map(g => g.MataPelajaran).filter(Boolean);
-      const quickMapels = Array.from(new Set([activeMapel, ...fromGrades, ...state.usedMapels, ...state.customMapels])).filter(Boolean);
+      const quickMapels = Array.from(new Set([activeMapel, ...Object.keys(state.mapelClasses || {}), ...fromGrades, ...state.usedMapels, ...state.customMapels])).filter(Boolean);
       mapelWrap.innerHTML = quickMapels.map(m => {
         const isActive = m === activeMapel;
         const mStyle = isActive
@@ -1399,18 +1438,31 @@
       }).join('');
     }
 
+    function quickSelectAllMapelClasses() {
+      const mapel = document.getElementById('filterMapel').value;
+      const mapped = state.mapelClasses[mapel];
+      if (Array.isArray(mapped) && mapped.length) {
+        state.selectedClasses = [...mapped];
+        localStorage.setItem('sinilai_selected_classes', JSON.stringify(state.selectedClasses));
+        populateClassOptions();
+        onContextChange();
+      }
+    }
+
     function quickSelectClass(cls) {
       state.selectedClasses = [cls];
       localStorage.setItem('sinilai_selected_classes', JSON.stringify(state.selectedClasses));
       populateClassOptions();
-      onContextChange();
+      state.settings.Kelas = cls;
+      saveToLocalCache();
+      renderAll();
     }
 
     function quickSelectMapel(mapel) {
       const sel = document.getElementById('filterMapel');
       if (sel) {
         sel.value = mapel;
-        onContextChange();
+        onMapelChange();
       }
     }
 
