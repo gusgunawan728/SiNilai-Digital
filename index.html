@@ -430,14 +430,13 @@
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">I = Izin</span>
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">A = Alpa</span>
               </div>
-              <div class="flex items-center gap-2">
-                <label for="meetingCountSelect" class="text-[11px] font-bold text-[#5C587A]">Pertemuan:</label>
-                <select id="meetingCountSelect" onchange="changeMeetingCount(this.value)" class="rounded-xl border border-[#E5E3F1] bg-white px-2.5 py-1 text-xs font-bold text-[#1E1B3A] outline-none">
-                  <option value="8">8 Pertemuan</option>
-                  <option value="12" selected>12 Pertemuan</option>
-                  <option value="16">16 Pertemuan</option>
-                  <option value="20">20 Pertemuan</option>
-                </select>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold text-[#5C587A]">Jumlah Pertemuan:</span>
+                <div class="inline-flex items-center rounded-xl border border-[#E5E3F1] bg-white overflow-hidden">
+                  <button type="button" onclick="stepMeetingCount(-1)" title="Kurangi 1 pertemuan" class="px-2 py-1 text-xs font-extrabold text-[#5C587A] hover:bg-[#F3F1FC] hover:text-[#6C3FF5]">−</button>
+                  <input type="number" id="meetingCountInput" min="1" max="40" value="12" onchange="changeMeetingCount(this.value)" class="w-12 text-center py-1 text-xs font-extrabold text-[#1E1B3A] border-x border-[#E5E3F1] outline-none">
+                  <button type="button" onclick="stepMeetingCount(1)" title="Tambah 1 pertemuan" class="px-2 py-1 text-xs font-extrabold text-[#5C587A] hover:bg-[#F3F1FC] hover:text-[#6C3FF5]">+</button>
+                </div>
                 <button type="button" onclick="markAllMeetingsPresent()" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Hadir Semua</button>
                 <button type="button" onclick="saveAllCurrentGrades()" class="px-3 py-1 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6]">Simpan Kehadiran</button>
               </div>
@@ -1761,9 +1760,16 @@
     }
 
     function changeMeetingCount(val) {
-      state.meetingCount = Math.max(1, Math.min(20, Number(val) || 12));
+      const next = Math.max(1, Math.min(40, Math.round(Number(val) || 12)));
+      state.meetingCount = next;
+      const inp = document.getElementById('meetingCountInput');
+      if (inp) inp.value = String(next);
       saveAttendanceState();
       renderHadirTable();
+    }
+
+    function stepMeetingCount(delta) {
+      changeMeetingCount((state.meetingCount || 12) + delta);
     }
 
     function onMeetingDateInput(m, val) {
@@ -1816,8 +1822,8 @@
 
     function renderHadirTable() {
       const count = state.meetingCount || 12;
-      const selCount = document.getElementById('meetingCountSelect');
-      if (selCount && String(selCount.value) !== String(count)) selCount.value = String(count);
+      const inpCount = document.getElementById('meetingCountInput');
+      if (inpCount && String(inpCount.value) !== String(count)) inpCount.value = String(count);
 
       const ctx = getMeetingContextKey();
       const dates = state.meetingDates[ctx] || {};
