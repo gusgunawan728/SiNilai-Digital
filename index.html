@@ -1100,23 +1100,34 @@
       K7: 'Tadrib 1-3 Hal. 55-63', K8: 'Praktik Proyek'
     };
 
+    function safeJsonParse(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null || raw === '' || raw === 'undefined') return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed === null || parsed === undefined ? fallback : parsed;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
     let gasUrl = localStorage.getItem('sinilai_gas_url') || '';
     let state = {
       settings: { ...DEFAULT_SETTINGS },
       students: [],
       grades: [],
       topics: [],
-      customClasses: JSON.parse(localStorage.getItem('sinilai_custom_classes') || '[]'),
-      hiddenClasses: JSON.parse(localStorage.getItem('sinilai_hidden_classes') || '[]'),
-      customMapels: JSON.parse(localStorage.getItem('sinilai_custom_mapels') || '[]'),
-      selectedClasses: JSON.parse(localStorage.getItem('sinilai_selected_classes') || '[]'),
-      mapelClasses: JSON.parse(localStorage.getItem('sinilai_mapel_classes') || '{}'),
-      usedMapels: JSON.parse(localStorage.getItem('sinilai_used_mapels') || '[]'),
-      attendance: JSON.parse(localStorage.getItem('sinilai_attendance') || '{}'),
-      meetingDates: JSON.parse(localStorage.getItem('sinilai_meeting_dates') || '{}'),
-      meetingCount: Number(localStorage.getItem('sinilai_meeting_count') || '12'),
-      users: JSON.parse(localStorage.getItem('sinilai_users') || 'null') || JSON.parse(JSON.stringify(DEFAULT_USERS)),
-      currentUser: JSON.parse(localStorage.getItem('sinilai_current_user') || 'null'),
+      customClasses: safeJsonParse('sinilai_custom_classes', []),
+      hiddenClasses: safeJsonParse('sinilai_hidden_classes', []),
+      customMapels: safeJsonParse('sinilai_custom_mapels', []),
+      selectedClasses: safeJsonParse('sinilai_selected_classes', []),
+      mapelClasses: safeJsonParse('sinilai_mapel_classes', {}),
+      usedMapels: safeJsonParse('sinilai_used_mapels', []),
+      attendance: safeJsonParse('sinilai_attendance', {}),
+      meetingDates: safeJsonParse('sinilai_meeting_dates', {}),
+      meetingCount: Number(localStorage.getItem('sinilai_meeting_count') || '12') || 12,
+      users: safeJsonParse('sinilai_users', JSON.parse(JSON.stringify(DEFAULT_USERS))),
+      currentUser: safeJsonParse('sinilai_current_user', null),
       adminPin: localStorage.getItem('sinilai_admin_pin') || '123456',
       adminUnlocked: false,
       activeTab: 'nilai',
@@ -2765,4 +2776,393 @@
       const id = document.getElementById('editStudentId').value, nama = document.getElementById('stuNama').value.trim();
       if (!nama) { showToast('Nama wajib diisi.', 'warning'); return; }
       const rec = { ID: id || ('SIS-' + Date.now()), NISN: document.getElementById('stuNISN').value.trim(), NamaSiswa: nama, JK: document.getElementById('stuJK').value, Jenjang: document.getElementById('filterJenjang').value, Kelas: document.getElementById('stuKelas').value.trim() || document.getElementById('filterKelas').value, Status: 'Aktif' };
-      const idx = state.students.findIndex
+      const idx = state.students.findIndex(s => s.ID === rec.ID);
+      if (idx >= 0) state.students[idx] = rec; else state.students.push(rec);
+      saveToLocalCache(); closeModal('studentModal'); renderAll();
+      if (gasUrl) { try { await apiPost('upsertStudent', rec); } catch (e) {} }
+      showToast('Data siswa disimpan.', 'success');
+    }
+
+    function confirmDeleteStudent(id, name) {
+      document.getElementById('deleteConfirmText').textContent = `Siswa "${name}" akan dihapus dari kelas.`;
+      document.getElementById('btnConfirmDelete').onclick = async () => {
+        state.students = state.students.filter(s => s.ID !== id);
+        saveToLocalCache(); closeModal('deleteConfirmModal'); renderAll();
+        if (gasUrl) { try { await apiPost('deleteStudent', { id }); } catch (e) {} }
+        showToast('Siswa dihapus.', 'info');
+      };
+      openModal('deleteConfirmModal');
+    }
+
+    function openImportModal() {
+      document.getElementById('importTargetKelas').textContent = document.getElementById('filterKelas').value;
+      document.getElementById('importTextarea').value = '';
+      openModal('importModal');
+    }
+
+    async function processBulkImport() {
+      const raw = document.getElementById('importTextarea').value.trim();
+      if (!raw) { showToast('Tempel data siswa dulu.', 'warning'); return; }
+      const kls = document.getElementById('filterKelas').value, jenjang = document.getElementById('filterJenjang').value;
+      const imported = [];
+      raw.split(/\r?\n/).filter(Boolean).forEach((line, idx) => {
+        const parts = line.split(/\t|;|,/).map(p => p.trim());
+        let nisn = '', nama = '', jk = 'L';
+        if (parts.length >= 3) { nisn = parts[0]; nama = parts[1]; jk = parts[2].toUpperCase().startsWith('P') ? 'P' : 'L'; }
+        else if (parts.length === 2) { if (/^\d+$/.test(parts[0])) { nisn = parts[0]; nama = parts[1]; } else { nama = parts[0]; jk = parts[1].toUpperCase().startsWith('P') ? 'P' : 'L'; } }
+        else nama = parts[0];
+        if (!nama) return;
+        const rec = { ID: `SIS-${Date.now()}-${idx}`, NISN: nisn, NamaSiswa: nama, JK: jk, Jenjang: jenjang, Kelas: kls, Status: 'Aktif' };
+        state.students.push(rec); imported.push(rec);
+      });
+      saveToLocalCache(); closeModal('importModal'); renderAll();
+      if (gasUrl && imported.length) { try { await apiPost('bulkImportStudents', { students: imported }); } catch (e) {} }
+      showToast(`Berhasil mengimpor ${imported.length} siswa.`, 'success');
+    }
+
+    function switchTab(tabName, scrollToTarget = false) {
+      state.activeTab = tabName;
+      ['nilai', 'rapor', 'hadir', 'siswa', 'a4'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (btn) btn.className = t === tabName ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#6C3FF5] text-white whitespace-nowrap inline-flex items-center gap-1' : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#6F6B88] hover:text-[#1E1B3A] whitespace-nowrap inline-flex items-center gap-1';
+      });
+      setActiveRail(tabName);
+      document.getElementById('nilaiSubSwitch').classList.toggle('hidden', tabName !== 'nilai');
+      renderAll();
+      if (scrollToTarget) {
+        const target = document.getElementById(`panel-${tabName}`);
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+
+    function setScoreMode(mode) {
+      state.scoreMode = mode;
+      ['all', 'P', 'K'].forEach(m => {
+        document.getElementById(`modeBtn-${m}`).className = m === mode ? 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#EFEAFE] text-[#6C3FF5]' : 'px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#6F6B88]';
+      });
+      renderGradesTable();
+    }
+
+    // =========================================================================
+    // LEMBAR KERTAS A4 (PRATINJAU, EDIT LANGSUNG, CETAK PDF & UNDUH WORD)
+    // =========================================================================
+    let a4EditMode = false;
+
+    function onA4DocTypeChange() {
+      const type = document.getElementById('a4DocType').value;
+      document.getElementById('a4Orientation').value = type === 'nilai' ? 'landscape' : 'portrait';
+      renderA4Sheet();
+    }
+
+    function toggleA4EditMode() {
+      a4EditMode = !a4EditMode;
+      const sheet = document.getElementById('a4Sheet');
+      const btnEdit = document.getElementById('btnA4Edit');
+      const btnSave = document.getElementById('btnA4Save');
+      sheet.classList.toggle('a4-editable', a4EditMode);
+      btnSave.classList.toggle('hidden', !a4EditMode);
+      btnEdit.innerHTML = a4EditMode
+        ? `<i data-lucide="x" class="w-3.5 h-3.5"></i> <span>Selesai Edit</span>`
+        : `<i data-lucide="pencil" class="w-3.5 h-3.5"></i> <span>Perbaiki di Kertas A4</span>`;
+      renderA4Sheet();
+      if (window.lucide) lucide.createIcons();
+      if (a4EditMode) showToast('Mode Edit A4 aktif. Klik teks/angka bergaris putus-putus untuk memperbaiki.', 'info');
+    }
+
+    function saveA4Edits() {
+      const sheet = document.getElementById('a4Sheet');
+      const s = state.settings;
+      const kls = getSelectedClassesLabel();
+      const sem = document.getElementById('filterSemester').value;
+      const mapel = document.getElementById('filterMapel').value;
+
+      sheet.querySelectorAll('[data-a4-setting]').forEach(el => {
+        const key = el.dataset.a4Setting;
+        if (key) s[key] = el.textContent.trim();
+      });
+
+      sheet.querySelectorAll('[data-a4-stu]').forEach(el => {
+        const sid = el.dataset.a4Stu, field = el.dataset.a4Field;
+        const st = state.students.find(x => x.ID === sid);
+        if (st && field) st[field] = el.textContent.trim();
+      });
+
+      const touchedGrades = [];
+      sheet.querySelectorAll('[data-a4-grade]').forEach(el => {
+        const sid = el.dataset.a4Grade, col = el.dataset.a4Col;
+        const g = getOrCreateGrade(sid);
+        let val = el.textContent.trim();
+        if (val === '-') val = '';
+        g[col] = val;
+        const calc = computeGrades(g);
+        g.RataP = calc.rataP; g.RapotP = calc.rapotP; g.RataK = calc.rataK; g.RapotK = calc.rapotK;
+        g.Kelas = kls; g.Semester = sem; g.MataPelajaran = mapel;
+        if (!touchedGrades.includes(g)) touchedGrades.push(g);
+      });
+
+      saveToLocalCache();
+      if (gasUrl) {
+        apiPost('saveSettings', s).catch(() => {});
+        if (touchedGrades.length) apiPost('saveGradesBatch', { grades: touchedGrades }).catch(() => {});
+      }
+      a4EditMode = false;
+      document.getElementById('btnA4Save').classList.add('hidden');
+      sheet.classList.remove('a4-editable');
+      document.getElementById('btnA4Edit').innerHTML = `<i data-lucide="pencil" class="w-3.5 h-3.5"></i> <span>Perbaiki di Kertas A4</span>`;
+      renderAll();
+      showToast('Perubahan pada lembar A4 berhasil disimpan!', 'success');
+    }
+
+    function renderA4Sheet() {
+      const sheet = document.getElementById('a4Sheet');
+      if (!sheet) return;
+      const docType = document.getElementById('a4DocType').value;
+      const orient = document.getElementById('a4Orientation').value;
+      sheet.className = `a4-sheet ${orient} ${a4EditMode ? 'a4-editable' : ''}`;
+
+      const s = state.settings;
+      const kls = getSelectedClassesLabel();
+      const sem = document.getElementById('filterSemester').value;
+      const mapel = document.getElementById('filterMapel').value;
+      const jenjang = document.getElementById('filterJenjang').value;
+      const kktp = Number(s.KKTP || 75);
+      const students = getFilteredStudents();
+      const ce = a4EditMode ? 'contenteditable="true"' : '';
+
+      const docTitles = {
+        rapor: 'DAFTAR NILAI RAPOR SISWA',
+        nilai: 'DAFTAR NILAI PROSES BELAJAR MENGAJAR',
+        siswa: 'DAFTAR NAMA SISWA',
+        hadir: 'REKAPITULASI KEHADIRAN SISWA (S / I / A)'
+      };
+
+      const kopHtml = `
+        <div style="text-align:center;border-bottom:2px solid #0F172A;padding-bottom:8px;margin-bottom:12px;">
+          <div style="font-size:15px;font-weight:800;text-transform:uppercase;" data-a4-setting="NamaSekolah" ${ce}>${escapeHtml(s.NamaSekolah)}</div>
+          <div style="font-size:11px;color:#475569;margin-top:2px;" data-a4-setting="AlamatSekolah" ${ce}>${escapeHtml(s.AlamatSekolah)}</div>
+        </div>
+        <div style="text-align:center;margin-bottom:10px;">
+          <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">${docTitles[docType]}</div>
+          <div style="font-size:11px;color:#334155;margin-top:3px;">
+            Jenjang: <strong>${escapeHtml(jenjang)}</strong> &nbsp;|&nbsp;
+            Kelas: <strong>${escapeHtml(kls)}</strong> &nbsp;|&nbsp;
+            ${docType !== 'siswa' ? `Mapel: <strong>${escapeHtml(mapel)}</strong> &nbsp;|&nbsp; Semester: <strong>${escapeHtml(sem)}</strong> &nbsp;|&nbsp;` : ''}
+            Tahun Pelajaran: <strong data-a4-setting="TahunPelajaran" ${ce}>${escapeHtml(s.TahunPelajaran)}</strong>
+          </div>
+        </div>
+      `;
+
+      let tableHtml = '';
+      if (!students.length) {
+        tableHtml = `<p style="text-align:center;padding:30px 0;font-size:12px;color:#64748B;">Belum ada data siswa pada kelas ${escapeHtml(kls)}.</p>`;
+      } else if (docType === 'rapor') {
+        tableHtml = `
+          <table class="a4-table">
+            <thead>
+              <tr>
+                <th style="width:32px;">No</th>
+                <th style="width:105px;">NISN</th>
+                <th style="text-align:left;">Nama Siswa</th>
+                <th style="width:34px;">L/P</th>
+                <th style="width:85px;">Nilai Pengetahuan (P)</th>
+                <th style="width:85px;">Nilai Keterampilan (K)</th>
+                <th style="width:110px;">Predikat</th>
+                <th style="width:80px;">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${students.map((st, idx) => {
+                const calc = computeGrades(getOrCreateGrade(st.ID));
+                const pVal = calc.rapotP, kVal = calc.rapotK;
+                const tuntas = (pVal !== '' && pVal >= kktp) && (kVal === '' || kVal >= kktp);
+                const ket = pVal === '' ? '-' : (tuntas ? 'Tuntas' : 'Remedial');
+                return `<tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NISN" ${ce}>${escapeHtml(st.NISN || '-')}</td>
+                  <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
+                  <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="JK" ${ce}>${escapeHtml(st.JK)}</td>
+                  <td style="text-align:center;font-weight:700;">${pVal !== '' ? pVal : '-'}</td>
+                  <td style="text-align:center;font-weight:700;">${kVal !== '' ? kVal : '-'}</td>
+                  <td style="text-align:center;">${escapeHtml(getPredikat(pVal, kktp))}</td>
+                  <td style="text-align:center;font-weight:600;">${ket}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (docType === 'nilai') {
+        const pCols = ['P1','P2','P3','P4','P5','P6','UH'];
+        const kCols = ['K1','K2','K3','K4','K5','K6','K7','K8'];
+        tableHtml = `
+          <table class="a4-table" style="font-size:10px;">
+            <thead>
+              <tr>
+                <th rowspan="2">No</th>
+                <th rowspan="2" style="text-align:left;min-width:130px;">Nama Siswa</th>
+                <th rowspan="2">L/P</th>
+                <th colspan="11">Pengetahuan (P)</th>
+                <th colspan="10">Keterampilan (K)</th>
+              </tr>
+              <tr>
+                ${pCols.map((c,i) => `<th>${c === 'UH' ? 'UH' : i+1}</th>`).join('')}
+                <th>Rata</th><th>PTS</th><th>ASAS</th><th>Rapot P</th>
+                ${kCols.map((c,i) => `<th>${i+1}</th>`).join('')}
+                <th>Rata</th><th>Rapot K</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${students.map((st, idx) => {
+                const g = getOrCreateGrade(st.ID);
+                const c = computeGrades(g);
+                return `<tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
+                  <td style="text-align:center;">${escapeHtml(st.JK)}</td>
+                  ${pCols.map(col => `<td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="${col}" ${ce}>${escapeHtml(g[col] || '')}</td>`).join('')}
+                  <td style="text-align:center;font-weight:700;background:#F8FAFC;">${c.rataP !== '' ? c.rataP : '-'}</td>
+                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="PTS" ${ce}>${escapeHtml(g.PTS || '')}</td>
+                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="ASAS" ${ce}>${escapeHtml(g.ASAS || '')}</td>
+                  <td style="text-align:center;font-weight:800;background:#EEF2FF;">${c.rapotP !== '' ? c.rapotP : '-'}</td>
+                  ${kCols.map(col => `<td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="${col}" ${ce}>${escapeHtml(g[col] || '')}</td>`).join('')}
+                  <td style="text-align:center;font-weight:700;background:#F8FAFC;">${c.rataK !== '' ? c.rataK : '-'}</td>
+                  <td style="text-align:center;font-weight:800;background:#ECFDF5;">${c.rapotK !== '' ? c.rapotK : '-'}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (docType === 'siswa') {
+        const countL = students.filter(x => x.JK === 'L').length;
+        const countP = students.filter(x => x.JK === 'P').length;
+        tableHtml = `
+          <table class="a4-table">
+            <thead>
+              <tr>
+                <th style="width:36px;">No</th>
+                <th style="width:120px;">NISN / Induk</th>
+                <th style="text-align:left;">Nama Lengkap Siswa</th>
+                <th style="width:45px;">L/P</th>
+                <th style="width:90px;">Jenjang</th>
+                <th style="width:70px;">Kelas</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${students.map((st, idx) => `<tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NISN" ${ce}>${escapeHtml(st.NISN || '-')}</td>
+                <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
+                <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="JK" ${ce}>${escapeHtml(st.JK)}</td>
+                <td style="text-align:center;">${escapeHtml(st.Jenjang || jenjang)}</td>
+                <td style="text-align:center;">${escapeHtml(st.Kelas)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+          <p style="font-size:11px;margin-top:8px;">Rekap: Laki-laki = <strong>${countL}</strong>, Perempuan = <strong>${countP}</strong>, Total = <strong>${students.length}</strong> siswa.</p>
+        `;
+      } else {
+        tableHtml = `
+          <table class="a4-table">
+            <thead>
+              <tr>
+                <th style="width:36px;">No</th>
+                <th style="text-align:left;">Nama Siswa</th>
+                <th style="width:40px;">L/P</th>
+                <th style="width:60px;">Sakit (S)</th>
+                <th style="width:60px;">Izin (I)</th>
+                <th style="width:60px;">Alpa (A)</th>
+                <th style="width:65px;">Total</th>
+                <th style="text-align:left;">Catatan Guru</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${students.map((st, idx) => {
+                const g = getOrCreateGrade(st.ID);
+                const tot = (Number(g.Sakit) || 0) + (Number(g.Izin) || 0) + (Number(g.Alpa) || 0);
+                return `<tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
+                  <td style="text-align:center;">${escapeHtml(st.JK)}</td>
+                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Sakit" ${ce}>${escapeHtml(g.Sakit || '0')}</td>
+                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Izin" ${ce}>${escapeHtml(g.Izin || '0')}</td>
+                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Alpa" ${ce}>${escapeHtml(g.Alpa || '0')}</td>
+                  <td style="text-align:center;font-weight:700;">${tot}</td>
+                  <td data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Catatan" ${ce}>${escapeHtml(g.Catatan || '')}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      const signHtml = `
+        <table style="width:100%;margin-top:22px;font-size:11px;border:none;">
+          <tr>
+            <td style="width:50%;border:none;vertical-align:top;">
+              <div>Mengetahui,</div>
+              <div>Kepala Sekolah / Madrasah</div>
+              <div style="height:48px;"></div>
+              <div style="font-weight:700;text-decoration:underline;" data-a4-setting="KepalaSekolah" ${ce}>${escapeHtml(s.KepalaSekolah)}</div>
+              <div>NIP. <span data-a4-setting="NIPKepala" ${ce}>${escapeHtml(s.NIPKepala)}</span></div>
+            </td>
+            <td style="width:50%;border:none;vertical-align:top;text-align:right;">
+              <div>...................., ............................ 2026</div>
+              <div>Guru Mata Pelajaran</div>
+              <div style="height:48px;"></div>
+              <div style="font-weight:700;text-decoration:underline;" data-a4-setting="NamaGuru" ${ce}>${escapeHtml(s.NamaGuru)}</div>
+              <div>NIP. <span data-a4-setting="NIPGuru" ${ce}>${escapeHtml(s.NIPGuru)}</span></div>
+            </td>
+          </tr>
+        </table>
+      `;
+
+      sheet.innerHTML = kopHtml + tableHtml + signHtml;
+    }
+
+    function printA4Pdf() {
+      const orient = document.getElementById('a4Orientation').value;
+      let styleEl = document.getElementById('dynamicPageSize');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamicPageSize';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `@page { size: A4 ${orient}; margin: 10mm; }`;
+      setTimeout(() => window.print(), 100);
+    }
+
+    function downloadA4Word() {
+      const sheet = document.getElementById('a4Sheet');
+      const orient = document.getElementById('a4Orientation').value;
+      const docType = document.getElementById('a4DocType').value;
+      const kls = document.getElementById('filterKelas').value;
+      const clone = sheet.cloneNode(true);
+      clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+      const wordHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>@page { size: A4 ${orient}; margin: 12mm; } body { font-family: Arial, sans-serif; font-size: 11pt; } .a4-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; } .a4-table th, .a4-table td { border: 1px solid #334155; padding: 4px 5px; } .a4-table th { background: #F1F5F9; font-weight: bold; text-align: center; }</style></head><body>${clone.innerHTML}</body></html>`;
+      triggerBlobDownload(new Blob(['\uFEFF' + wordHtml], { type: 'application/msword;charset=utf-8;' }), `Dokumen_A4_${docType}_${kls}.doc`);
+      showToast('Dokumen A4 Word (.doc) berhasil diunduh!', 'success');
+    }
+
+    function printReport() {
+      const map = { nilai: 'nilai', rapor: 'rapor', hadir: 'hadir', siswa: 'siswa', a4: document.getElementById('a4DocType').value };
+      const targetDoc = map[state.activeTab] || 'rapor';
+      switchTab('a4');
+      document.getElementById('a4DocType').value = targetDoc;
+      onA4DocTypeChange();
+      setTimeout(() => printA4Pdf(), 180);
+    }
+
+    document.querySelectorAll('img[data-app-icon]').forEach(img => { img.src = SINILAI_ICON; });
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('img[data-app-icon]').forEach(img => { img.src = SINILAI_ICON; });
+      const si = document.getElementById('searchInput');
+      if (si) { si.value = ''; state.searchQuery = ''; }
+      setTimeout(() => { if (si && !state.searchQuery) si.value = ''; }, 150);
+      if (window.lucide) lucide.createIcons();
+      loadAllData();
+    });
+  </script>
+</body>
+</html>
