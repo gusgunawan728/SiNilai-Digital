@@ -402,6 +402,12 @@
                 <p class="text-xs text-[#8A86A3]">Tambah satuan, paste dari Excel, atau upload file .xlsx.</p>
               </div>
               <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="downloadStudentTemplate()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Template Siswa (.xlsx)
+                </button>
+                <button type="button" onclick="openExcelModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Excel
+                </button>
                 <button type="button" onclick="openImportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#6C3FF5] bg-[#EFEAFE] hover:bg-[#E4DCFD]">
                   <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Paste Excel
                 </button>
@@ -560,10 +566,15 @@
 
       <div class="rounded-2xl bg-[#F7F6FE] border border-[#E5DFFD] p-4 space-y-2.5">
         <p class="text-xs font-bold text-[#1E1B3A]">Langkah 1 — Unduh Template Excel</p>
-        <p class="text-[11px] text-[#5D577E]">File template otomatis berisi daftar siswa kelas aktif (<strong id="excelKelasLabel">7J</strong>) dan seluruh kolom nilai (`P1–P6`, `UH`, `PTS`, `ASAS`, `K1–K8`, `S`, `I`, `A`, `Catatan`).</p>
-        <button type="button" onclick="downloadExcelTemplate()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6]">
-          <i data-lucide="download" class="w-4 h-4"></i> Unduh Template_Nilai.xlsx
-        </button>
+        <p class="text-[11px] text-[#5D577E]">Pilih template untuk kelas aktif (<strong id="excelKelasLabel">7J</strong>): <strong>Template Daftar Siswa</strong> untuk mengisi biodata kelas baru, atau <strong>Template Nilai</strong> untuk mengisi nilai P &amp; K.</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="downloadStudentTemplate()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-[#5429D6] bg-white border border-[#D7CCFC] hover:bg-[#EFEAFE]">
+            <i data-lucide="users" class="w-4 h-4"></i> Template Daftar Siswa
+          </button>
+          <button type="button" onclick="downloadExcelTemplate()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6]">
+            <i data-lucide="download" class="w-4 h-4"></i> Template Daftar Nilai
+          </button>
+        </div>
       </div>
 
       <div class="rounded-2xl border-2 border-dashed border-[#D6CEFB] bg-white p-5 text-center space-y-2 hover:border-[#6C3FF5] transition-colors">
@@ -1452,6 +1463,66 @@
       showToast('Template Excel (.xls) berhasil diunduh!', 'success');
     }
 
+    function downloadStudentTemplate() {
+      const kls = document.getElementById('filterKelas').value || '7J';
+      const jenjang = document.getElementById('filterJenjang').value || 'SMP/MTs';
+      const students = state.students.filter(s => s.Kelas === kls && s.Status !== 'Nonaktif');
+
+      const headers = ['No', 'NISN', 'NamaSiswa', 'JK', 'Jenjang', 'Kelas'];
+      const rows = [headers];
+
+      if (students.length > 0) {
+        students.forEach((st, idx) => {
+          rows.push([idx + 1, st.NISN || '', st.NamaSiswa, st.JK || 'L', st.Jenjang || jenjang, st.Kelas || kls]);
+        });
+      } else {
+        rows.push([1, '0071058582', 'CONTOH NAMA SISWA 1', 'L', jenjang, kls]);
+        rows.push([2, '0089491666', 'CONTOH NAMA SISWA 2', 'P', jenjang, kls]);
+        rows.push([3, '0079651707', 'CONTOH NAMA SISWA 3', 'P', jenjang, kls]);
+      }
+
+      const guideRows = [
+        ['PANDUAN PENGISIAN TEMPLATE DAFTAR NAMA SISWA'],
+        ['Jenjang', jenjang],
+        ['Kelas / Rombel', kls],
+        [''],
+        ['Aturan Pengisian:'],
+        ['1. Jangan mengubah nama header pada baris ke-1 tab TEMPLATE_SISWA.'],
+        ['2. Isi NISN (angka 0 di depan tetap aman), NamaSiswa (huruf kapital/bebas), dan JK (L atau P).'],
+        ['3. Kolom Jenjang (SD/MI, SMP/MTs, SMA/MA/SMK) dan Kelas boleh disesuaikan untuk multi-kelas.'],
+        ['4. Simpan file lalu unggah kembali lewat tombol "Upload Excel" di menu Data Siswa atau Template Excel.']
+      ];
+
+      const safeBase = `Template_Daftar_Siswa_${kls}`;
+
+      if (typeof XLSX !== 'undefined') {
+        try {
+          const ws = XLSX.utils.aoa_to_sheet(rows);
+          ws['!cols'] = [{ wch: 5 }, { wch: 16 }, { wch: 34 }, { wch: 6 }, { wch: 12 }, { wch: 12 }];
+          const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
+          wsGuide['!cols'] = [{ wch: 24 }, { wch: 60 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'TEMPLATE_SISWA');
+          XLSX.utils.book_append_sheet(wb, wsGuide, 'PANDUAN_SISWA');
+          const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+          triggerBlobDownload(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), safeBase + '.xlsx');
+          showToast('Template Daftar Siswa (.xlsx) berhasil diunduh!', 'success');
+          return;
+        } catch (err) {
+          console.warn('XLSX student template fallback:', err);
+        }
+      }
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>` +
+        `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
+        `<Styles><Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#1E1B3A"/><Interior ss:Color="#EFEAFE" ss:Pattern="Solid"/></Style></Styles>` +
+        buildSpreadsheetMlSheet('TEMPLATE_SISWA', rows) +
+        buildSpreadsheetMlSheet('PANDUAN_SISWA', guideRows) +
+        `</Workbook>`;
+      triggerBlobDownload(new Blob(['\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8;' }), safeBase + '.xls');
+      showToast('Template Daftar Siswa (.xls) berhasil diunduh!', 'success');
+    }
+
     function exportCurrentExcel() {
       downloadExcelTemplate();
     }
@@ -1461,7 +1532,7 @@
       if (trimmed.startsWith('<?xml') || trimmed.includes('<Workbook')) {
         const doc = new DOMParser().parseFromString(trimmed, 'text/xml');
         const wsList = Array.from(doc.getElementsByTagName('Worksheet'));
-        const targetWs = wsList.find(w => w.getAttribute('ss:Name') === 'TEMPLATE_NILAI') || wsList[0];
+        const targetWs = wsList.find(w => ['TEMPLATE_NILAI', 'TEMPLATE_SISWA'].includes(w.getAttribute('ss:Name'))) || wsList[0];
         if (!targetWs) return [];
         const xmlRows = Array.from(targetWs.getElementsByTagName('Row'));
         if (xmlRows.length < 2) return [];
@@ -1493,7 +1564,7 @@
         if (typeof XLSX !== 'undefined') {
           const buf = await file.arrayBuffer();
           const wb = XLSX.read(buf, { type: 'array' });
-          const sheetName = wb.SheetNames.includes('TEMPLATE_NILAI') ? 'TEMPLATE_NILAI' : wb.SheetNames[0];
+          const sheetName = wb.SheetNames.find(n => n === 'TEMPLATE_NILAI' || n === 'TEMPLATE_SISWA') || wb.SheetNames[0];
           rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
         } else {
           const text = await file.text();
@@ -1509,41 +1580,49 @@
         const importedStudents = [];
         const importedGrades = [];
 
+        const gradeCols = ['P1','P2','P3','P4','P5','P6','UH','PTS','ASAS','K1','K2','K3','K4','K5','K6','K7','K8','Sakit','Izin','Alpa','Catatan'];
+        const hasGradeData = rows.some(r => gradeCols.some(c => r[c] !== undefined && r[c] !== ''));
+
         rows.forEach((r, idx) => {
           const nama = String(r.NamaSiswa || r.NAMA || r.Nama || '').trim();
           if (!nama) return;
           const nisn = String(r.NISN || r.Induk || '').trim();
           const jk = String(r.JK || r['L/P'] || 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L';
+          const rowKelas = String(r.Kelas || r['KELAS BARU'] || kls).trim() || kls;
+          const rowJenjang = String(r.Jenjang || jenjang).trim() || jenjang;
 
           let st = state.students.find(s =>
-            s.Kelas === kls && ((nisn && s.NISN === nisn) || s.NamaSiswa.toLowerCase() === nama.toLowerCase())
+            s.Kelas === rowKelas && ((nisn && s.NISN === nisn) || s.NamaSiswa.toLowerCase() === nama.toLowerCase())
           );
           if (!st) {
-            st = { ID: `SIS-${Date.now()}-${idx}`, NISN: nisn, NamaSiswa: nama, JK: jk, Jenjang: jenjang, Kelas: kls, Status: 'Aktif' };
+            st = { ID: `SIS-${Date.now()}-${idx}`, NISN: nisn, NamaSiswa: nama, JK: jk, Jenjang: rowJenjang, Kelas: rowKelas, Status: 'Aktif' };
             state.students.push(st);
             importedStudents.push(st);
           }
 
-          const g = getOrCreateGrade(st.ID);
-          ['P1','P2','P3','P4','P5','P6','UH','PTS','ASAS','K1','K2','K3','K4','K5','K6','K7','K8','Sakit','Izin','Alpa','Catatan'].forEach(col => {
-            if (r[col] !== undefined && r[col] !== '') g[col] = String(r[col]).trim();
-          });
-          const calc = computeGrades(g);
-          g.RataP = calc.rataP; g.RapotP = calc.rapotP; g.RataK = calc.rataK; g.RapotK = calc.rapotK;
-          g.Kelas = kls; g.Semester = sem; g.MataPelajaran = mapel;
-          importedGrades.push(g);
+          if (hasGradeData) {
+            const g = getOrCreateGrade(st.ID);
+            gradeCols.forEach(col => {
+              if (r[col] !== undefined && r[col] !== '') g[col] = String(r[col]).trim();
+            });
+            const calc = computeGrades(g);
+            g.RataP = calc.rataP; g.RapotP = calc.rapotP; g.RataK = calc.rataK; g.RapotK = calc.rapotK;
+            g.Kelas = rowKelas; g.Semester = sem; g.MataPelajaran = mapel;
+            importedGrades.push(g);
+          }
         });
 
         saveToLocalCache();
         closeModal('excelModal');
+        populateClassOptions();
         renderAll();
 
-        if (gasUrl && importedGrades.length > 0) {
+        if (gasUrl) {
           if (importedStudents.length) await apiPost('bulkImportStudents', { students: importedStudents });
-          await apiPost('saveGradesBatch', { grades: importedGrades });
-          showToast(`Berhasil import & sinkron ${importedGrades.length} data nilai dari Excel!`, 'success');
+          if (importedGrades.length) await apiPost('saveGradesBatch', { grades: importedGrades });
+          showToast(hasGradeData ? `Berhasil import & sinkron ${importedGrades.length} nilai!` : `Berhasil import & sinkron ${importedStudents.length} siswa baru!`, 'success');
         } else {
-          showToast(`Berhasil memuat ${importedGrades.length} data nilai dari Excel!`, 'success');
+          showToast(hasGradeData ? `Berhasil memuat ${importedGrades.length} data nilai dari Excel!` : `Berhasil memuat ${importedStudents.length} siswa baru dari Excel!`, 'success');
         }
       } catch (err) {
         showToast('Gagal membaca file Excel: ' + err.message, 'error');
