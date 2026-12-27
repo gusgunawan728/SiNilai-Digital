@@ -187,9 +187,13 @@
           <i data-lucide="settings" class="w-5 h-5"></i>
           <span class="text-[10px] font-bold leading-tight text-center">Pengaturan</span>
         </button>
-        <button type="button" onclick="openApiModal()" id="railBtn-api" class="nav-rail-btn" title="Hubungkan Google Sheets">
+        <button type="button" onclick="openApiModal()" id="railBtn-api" class="nav-rail-btn" title="Hubungkan Google Sheets (Khusus Admin)">
           <i data-lucide="database" class="w-5 h-5"></i>
           <span class="text-[10px] font-bold leading-tight text-center">Sheets</span>
+        </button>
+        <button type="button" onclick="openAuthModal()" id="railBtn-auth" class="nav-rail-btn" title="Login Pengajar & Admin">
+          <i data-lucide="user-check" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold leading-tight text-center">Akun</span>
         </button>
       </div>
     </aside>
@@ -224,12 +228,18 @@
             <span class="hidden sm:inline">Template Excel</span>
           </button>
 
+          <button type="button" onclick="openAuthModal()" id="authStatusBtn"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold border border-[#DFD6FD] bg-[#F4F0FF] text-[#5429D6] hover:bg-[#EAE2FE] shadow-sm cursor-pointer transition-all">
+            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+            <span id="authStatusLabel" class="hidden sm:inline">Login Pengajar</span>
+          </button>
+
           <button type="button" onclick="openSettingsModal()"
-            class="flex items-center gap-2.5 bg-white border border-[#ECEAF6] rounded-2xl pl-2 pr-3 py-1.5 shadow-sm hover:border-[#D4C9FC] transition-all">
+            class="flex items-center gap-2.5 bg-white border border-[#ECEAF6] rounded-2xl pl-2 pr-3 py-1.5 shadow-sm hover:border-[#D4C9FC] transition-all cursor-pointer">
             <img data-app-icon alt="SiNilai Digital" class="w-9 h-9 rounded-xl object-contain shrink-0">
             <div class="text-left hidden md:block">
-              <p id="topTeacherName" class="text-xs font-bold text-[#1E1B3A] leading-tight">Agus Gunawan, S.Pd.</p>
-              <p id="topSchoolName" class="text-[10px] text-[#8A86A3] leading-tight">MTs Negeri 1 Kota Cimahi</p>
+              <p id="topTeacherName" class="text-xs font-bold text-[#1E1B3A] leading-tight">Guru Pengajar</p>
+              <p id="topSchoolName" class="text-[10px] text-[#8A86A3] leading-tight">Nama Sekolah / Madrasah</p>
             </div>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#8A86A3]"></i>
           </button>
@@ -381,8 +391,8 @@
           <!-- TAB 2: DAFTAR NILAI RAPOR -->
           <section id="panel-rapor" class="hidden bg-white rounded-[22px] border border-[#ECEAF6] shadow-sm overflow-hidden">
             <div class="p-5 border-b border-[#ECEAF6] text-center space-y-1">
-              <p id="raporHeaderSchool" class="text-base font-extrabold uppercase text-[#1E1B3A]">MTs NEGERI 1 KOTA CIMAHI</p>
-              <p id="raporHeaderAddress" class="text-xs text-[#8A86A3]">Jl. Tsanawiyah No. 1 Cibeber Cimahi 40531</p>
+              <p id="raporHeaderSchool" class="text-base font-extrabold uppercase text-[#1E1B3A]">NAMA SEKOLAH / MADRASAH</p>
+              <p id="raporHeaderAddress" class="text-xs text-[#8A86A3]">Alamat Sekolah / Madrasah</p>
               <div class="pt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs font-semibold text-[#4A4668]">
                 <span id="raporMetaKelas">Kelas: 7J</span>
                 <span id="raporMetaMapel">Mapel: Bahasa Arab</span>
@@ -412,15 +422,15 @@
                 <p>Mengetahui,</p>
                 <p class="font-semibold">Kepala Sekolah / Madrasah</p>
                 <div class="h-14"></div>
-                <p id="signKepalaNama" class="font-bold underline text-[#1E1B3A]">Rubaitun, M.Pd.</p>
-                <p id="signKepalaNip" class="text-[11px] text-[#8A86A3]">NIP. 197112111997022004</p>
+                <p id="signKepalaNama" class="font-bold underline text-[#1E1B3A]">Kepala Sekolah / Madrasah</p>
+                <p id="signKepalaNip" class="text-[11px] text-[#8A86A3]"></p>
               </div>
               <div class="sm:text-right">
-                <p>Cimahi, .................... 2026</p>
+                <p>...................., .................... 2026</p>
                 <p class="font-semibold">Guru Mata Pelajaran</p>
                 <div class="h-14"></div>
-                <p id="signGuruNama" class="font-bold underline text-[#1E1B3A]">Agus Gunawan, S.Pd.</p>
-                <p id="signGuruNip" class="text-[11px] text-[#8A86A3]">NIP. 198008182009011017</p>
+                <p id="signGuruNama" class="font-bold underline text-[#1E1B3A]">Guru Pengajar</p>
+                <p id="signGuruNip" class="text-[11px] text-[#8A86A3]"></p>
               </div>
             </div>
             <!-- QUICK CLICK BAR: KELAS & MATA PELAJARAN -->
@@ -737,26 +747,175 @@
     </div>
   </div>
 
-  <!-- MODAL: HUBUNGKAN GOOGLE SHEETS -->
+  <!-- MODAL: HUBUNGKAN GOOGLE SHEETS (KHUSUS ADMIN) -->
   <div id="apiModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-[#ECEAF6] shadow-2xl max-w-lg w-full p-6 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-[#1E1B3A]">Hubungkan Google Sheets</h3>
+        <div>
+          <h3 class="text-base font-extrabold text-[#1E1B3A]">Hubungkan Google Sheets</h3>
+          <p class="text-[11px] text-[#8A86A3]">Hanya Admin yang dapat mengubah atau memutus URL Sheets terhubung.</p>
+        </div>
         <button type="button" onclick="closeModal('apiModal')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <div class="space-y-2">
-        <label class="block text-xs font-bold text-[#4A4668]">URL Web App Apps Script (/exec)</label>
-        <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
-          class="w-full rounded-xl border border-[#E5E3F1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#6C3FF5]">
-      </div>
-      <div id="pingResultBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <button type="button" onclick="pingApiUrl()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#6C3FF5] bg-[#EFEAFE] hover:bg-[#E4DCFD]">
-          <i data-lucide="wifi" class="w-4 h-4"></i> Tes Koneksi (Ping)
-        </button>
+
+      <!-- LOCK GATE FOR NON-ADMIN -->
+      <div id="apiAdminLockBox" class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="text-xs font-extrabold text-amber-900">Akses Terkunci — Verifikasi Admin</p>
+            <p class="text-[11px] text-amber-800 mt-0.5">Masukkan <strong>PIN Admin</strong> atau <strong>Password Admin</strong> untuk membuka pengaturan koneksi Google Sheets.</p>
+          </div>
+        </div>
         <div class="flex gap-2">
-          <button type="button" onclick="closeModal('apiModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
-          <button type="button" onclick="saveApiUrl()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6]">Simpan & Sinkronkan</button>
+          <input type="password" id="apiAdminCredentialInput" onkeydown="if(event.key==='Enter') verifyAdminForApi()" placeholder="Masukkan PIN atau Password Admin..."
+            class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#6C3FF5]">
+          <button type="button" onclick="verifyAdminForApi()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6] cursor-pointer">Buka Kunci</button>
+        </div>
+        <p class="text-[10px] text-amber-700">PIN default awal: <code>123456</code> • Password Admin awal: <code>admin123</code> (dapat diubah di menu Akun &rarr; Pengaturan Admin).</p>
+      </div>
+
+      <!-- UNLOCKED ADMIN CONTROLS -->
+      <div id="apiUnlockedBox" class="hidden space-y-4">
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-[#4A4668]">URL Web App Apps Script (/exec)</label>
+          <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-xl border border-[#E5E3F1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#6C3FF5]">
+        </div>
+        <div id="pingResultBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div class="flex gap-2">
+            <button type="button" onclick="pingApiUrl()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#6C3FF5] bg-[#EFEAFE] hover:bg-[#E4DCFD] cursor-pointer">
+              <i data-lucide="wifi" class="w-4 h-4"></i> Tes Koneksi (Ping)
+            </button>
+            <button type="button" onclick="disconnectApiUrl()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer">
+              Putus
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('apiModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+            <button type="button" onclick="saveApiUrl()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6] cursor-pointer">Simpan & Sinkronkan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOGIN PENGAJAR & PENGATURAN ADMIN -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-[#ECEAF6] shadow-2xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-[#1E1B3A]">Akun Pengajar &amp; Keamanan Admin</h3>
+          <p class="text-xs text-[#8A86A3]">Setiap pengajar dapat masuk dengan username &amp; password masing-masing.</p>
+        </div>
+        <button type="button" onclick="closeModal('authModal')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="flex gap-2 border-b border-[#ECEAF6] pb-2">
+        <button type="button" id="authSubBtn-login" onclick="switchAuthSubTab('login')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#6C3FF5] text-white cursor-pointer">Masuk (Login)</button>
+        <button type="button" id="authSubBtn-admin" onclick="switchAuthSubTab('admin')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#6F6B88] hover:bg-[#F3F1FC] cursor-pointer">Pengaturan Admin &amp; Kelola Guru</button>
+      </div>
+
+      <!-- SUB-TAB 1: LOGIN PENGAJAR / ADMIN -->
+      <div id="authSub-login" class="space-y-4">
+        <div id="currentUserCard" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Sedang Masuk Sebagai</p>
+            <p id="currentUserCardName" class="text-sm font-extrabold text-[#1E1B3A]"></p>
+            <p id="currentUserCardMeta" class="text-xs text-[#5C587A]"></p>
+          </div>
+          <button type="button" onclick="logoutUser()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 cursor-pointer">Keluar (Logout)</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Username</label>
+            <input type="text" id="loginUsername" placeholder="Contoh: guru1 atau admin" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+            <input type="password" id="loginPassword" onkeydown="if(event.key==='Enter') handleUserLogin()" placeholder="Masukkan password..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-[#8A86A3]">Akun awal — Admin: <code>admin</code> / <code>admin123</code> &bull; Guru: <code>guru</code> / <code>guru123</code></p>
+          <button type="button" onclick="handleUserLogin()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6] cursor-pointer">Masuk</button>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 2: PENGATURAN ADMIN & KELOLA GURU -->
+      <div id="authSub-admin" class="hidden space-y-4">
+        <div id="adminPanelLockBox" class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
+          <p class="text-xs font-extrabold text-amber-900">Verifikasi PIN atau Password Admin</p>
+          <div class="flex gap-2">
+            <input type="password" id="adminPanelCredInput" onkeydown="if(event.key==='Enter') verifyAdminForPanel()" placeholder="Masukkan PIN atau Password Admin..." class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs">
+            <button type="button" onclick="verifyAdminForPanel()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6] cursor-pointer">Buka Pengaturan Admin</button>
+          </div>
+        </div>
+
+        <div id="adminPanelUnlockedBox" class="hidden space-y-5">
+          <!-- Ubah PIN & Password Admin -->
+          <div class="rounded-2xl border border-[#ECEAF6] bg-[#FAF9FE] p-4 space-y-3">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#5429D6]">Keamanan Admin (PIN &amp; Password)</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">PIN Admin Baru (4–8 digit)</label>
+                <input type="text" id="adminPinInput" placeholder="Contoh: 123456" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Password Admin Baru</label>
+                <input type="text" id="adminPassInput" placeholder="Minimal 4 karakter" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2">
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="saveAdminSecurity()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1E1B3A] hover:bg-[#110D28] cursor-pointer">Simpan PIN &amp; Password Admin</button>
+            </div>
+          </div>
+
+          <!-- Tambah / Edit Akun Pengajar -->
+          <div class="rounded-2xl border border-[#ECEAF6] bg-white p-4 space-y-3">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#1E1B3A]">Tambah / Edit Akun Pengajar</h4>
+            <input type="hidden" id="editUserId">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Username</label>
+                <input type="text" id="newUserUsername" placeholder="mis: budi_ipa" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Password</label>
+                <input type="text" id="newUserPassword" placeholder="Password login" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Role</label>
+                <select id="newUserRole" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white">
+                  <option value="guru">Guru / Pengajar</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
+                <input type="text" id="newUserNama" placeholder="Nama lengkap pengajar" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">NIP (Opsional)</label>
+                <input type="text" id="newUserNip" placeholder="NIP pengajar" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-600 mb-1">Mata Pelajaran Utama</label>
+                <input type="text" id="newUserMapel" placeholder="mis: Matematika, Bahasa Indonesia" class="w-full rounded-xl border border-slate-200 px-3 py-2">
+              </div>
+              <div class="flex items-end">
+                <button type="button" onclick="saveTeacherAccount()" class="w-full px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6] cursor-pointer">Simpan Akun</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daftar Akun Terdaftar -->
+          <div class="space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#5C587A]">Daftar Akun Pengajar Terdaftar</h4>
+            <div id="teacherAccountsList" class="divide-y divide-[#F1EFF9] border border-[#ECEAF6] rounded-2xl overflow-hidden"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -892,22 +1051,27 @@
     ];
 
     const DEFAULT_SETTINGS = {
-      NamaSekolah: 'MTs Negeri 1 Kota Cimahi',
-      AlamatSekolah: 'Jl. Tsanawiyah No. 1 Cibeber Cimahi 40531 Telp: (022) 6671461',
+      NamaSekolah: 'Nama Sekolah / Madrasah',
+      AlamatSekolah: 'Alamat Sekolah / Madrasah',
       TahunPelajaran: '2026-2027',
       Jenjang: 'SMP/MTs',
       Kelas: '7J',
       Semester: 'Ganjil',
       MataPelajaran: 'Bahasa Arab',
-      NamaGuru: 'Agus Gunawan, S.Pd.',
-      NIPGuru: '198008182009011017',
-      KepalaSekolah: 'Rubaitun, M.Pd.',
-      NIPKepala: '197112111997022004',
+      NamaGuru: 'Guru Pengajar',
+      NIPGuru: '',
+      KepalaSekolah: 'Kepala Sekolah / Madrasah',
+      NIPKepala: '',
       KKTP: '75',
       BobotHarian: '40',
       BobotPTS: '30',
       BobotASAS: '30'
     };
+
+    const DEFAULT_USERS = [
+      { ID: 'USR-ADMIN', Username: 'admin', Password: 'admin123', Nama: 'Administrator Sekolah', NIP: '', Role: 'admin', Mapel: '', Status: 'Aktif' },
+      { ID: 'USR-GURU', Username: 'guru', Password: 'guru123', Nama: 'Guru Pengajar', NIP: '', Role: 'guru', Mapel: '', Status: 'Aktif' }
+    ];
 
     const DEMO_STUDENTS = [
       { ID: 'SIS-7J-01', NISN: '0071058582', NamaSiswa: 'AHMAD AGUNG MAULANA', JK: 'L', Jenjang: 'SMP/MTs', Kelas: '7J', Status: 'Aktif' },
@@ -951,6 +1115,10 @@
       attendance: JSON.parse(localStorage.getItem('sinilai_attendance') || '{}'),
       meetingDates: JSON.parse(localStorage.getItem('sinilai_meeting_dates') || '{}'),
       meetingCount: Number(localStorage.getItem('sinilai_meeting_count') || '12'),
+      users: JSON.parse(localStorage.getItem('sinilai_users') || 'null') || JSON.parse(JSON.stringify(DEFAULT_USERS)),
+      currentUser: JSON.parse(localStorage.getItem('sinilai_current_user') || 'null'),
+      adminPin: localStorage.getItem('sinilai_admin_pin') || '123456',
+      adminUnlocked: false,
       activeTab: 'nilai',
       scoreMode: 'all',
       searchQuery: ''
@@ -975,7 +1143,7 @@
     }
 
     function setActiveRail(key) {
-      ['nilai', 'rapor', 'hadir', 'siswa', 'a4', 'excel', 'settings', 'api'].forEach(k => {
+      ['nilai', 'rapor', 'hadir', 'siswa', 'a4', 'excel', 'settings', 'api', 'auth'].forEach(k => {
         const rail = document.getElementById(`railBtn-${k}`);
         if (rail) rail.classList.toggle('active', k === key);
       });
@@ -1019,11 +1187,49 @@
       }
     }
 
+    function isAdminCredentialValid(input) {
+      const val = String(input || '').trim();
+      if (!val) return false;
+      if (val === state.adminPin) return true;
+      return state.users.some(u => u.Role === 'admin' && u.Status !== 'Nonaktif' && u.Password === val);
+    }
+
+    function isAdminSession() {
+      return Boolean(state.adminUnlocked || (state.currentUser && state.currentUser.Role === 'admin'));
+    }
+
     function openApiModal() {
       setActiveRail('api');
       document.getElementById('apiUrlInput').value = gasUrl;
       document.getElementById('pingResultBox').classList.add('hidden');
+      const credInput = document.getElementById('apiAdminCredentialInput');
+      if (credInput) credInput.value = '';
+      const unlocked = isAdminSession();
+      document.getElementById('apiAdminLockBox').classList.toggle('hidden', unlocked);
+      document.getElementById('apiUnlockedBox').classList.toggle('hidden', !unlocked);
       openModal('apiModal');
+    }
+
+    function verifyAdminForApi() {
+      const val = document.getElementById('apiAdminCredentialInput').value;
+      if (!isAdminCredentialValid(val)) {
+        showToast('PIN atau Password Admin salah!', 'error');
+        return;
+      }
+      state.adminUnlocked = true;
+      document.getElementById('apiAdminLockBox').classList.add('hidden');
+      document.getElementById('apiUnlockedBox').classList.remove('hidden');
+      showToast('Akses Admin dibuka.', 'success');
+    }
+
+    async function disconnectApiUrl() {
+      if (!isAdminSession()) { showToast('Hanya Admin yang dapat memutus koneksi Sheets.', 'error'); return; }
+      gasUrl = '';
+      localStorage.setItem('sinilai_gas_url', '');
+      document.getElementById('apiUrlInput').value = '';
+      closeModal('apiModal');
+      await loadAllData();
+      showToast('Koneksi Google Sheets diputus (Mode Lokal).', 'info');
     }
 
     async function pingApiUrl() {
@@ -1054,12 +1260,188 @@
     }
 
     async function saveApiUrl() {
+      if (!isAdminSession()) { showToast('Verifikasi PIN / Password Admin terlebih dahulu.', 'error'); return; }
       const candidate = document.getElementById('apiUrlInput').value.trim();
       if (candidate && !candidate.endsWith('/exec')) { showToast('URL harus berakhiran /exec', 'warning'); return; }
       gasUrl = candidate;
       localStorage.setItem('sinilai_gas_url', gasUrl);
       closeModal('apiModal');
       await loadAllData();
+    }
+
+    function updateAuthUI() {
+      const btnLabel = document.getElementById('authStatusLabel');
+      const card = document.getElementById('currentUserCard');
+      const cardName = document.getElementById('currentUserCardName');
+      const cardMeta = document.getElementById('currentUserCardMeta');
+      if (state.currentUser) {
+        if (btnLabel) btnLabel.textContent = `${state.currentUser.Nama} (${state.currentUser.Role === 'admin' ? 'Admin' : 'Guru'})`;
+        if (card) card.classList.remove('hidden');
+        if (cardName) cardName.textContent = state.currentUser.Nama;
+        if (cardMeta) cardMeta.textContent = `Username: ${state.currentUser.Username} • Role: ${state.currentUser.Role.toUpperCase()}${state.currentUser.Mapel ? ' • Mapel: ' + state.currentUser.Mapel : ''}`;
+      } else {
+        if (btnLabel) btnLabel.textContent = 'Login Pengajar';
+        if (card) card.classList.add('hidden');
+      }
+    }
+
+    function openAuthModal(subTab = 'login') {
+      setActiveRail('auth');
+      updateAuthUI();
+      switchAuthSubTab(subTab);
+      openModal('authModal');
+    }
+
+    function switchAuthSubTab(sub) {
+      ['login', 'admin'].forEach(k => {
+        const panel = document.getElementById(`authSub-${k}`);
+        const btn = document.getElementById(`authSubBtn-${k}`);
+        if (panel) panel.classList.toggle('hidden', k !== sub);
+        if (btn) btn.className = k === sub
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#6C3FF5] text-white cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#6F6B88] hover:bg-[#F3F1FC] cursor-pointer';
+      });
+      if (sub === 'admin') {
+        const unlocked = isAdminSession();
+        document.getElementById('adminPanelLockBox').classList.toggle('hidden', unlocked);
+        document.getElementById('adminPanelUnlockedBox').classList.toggle('hidden', !unlocked);
+        if (unlocked) renderAdminAccountPanel();
+      }
+    }
+
+    function verifyAdminForPanel() {
+      const val = document.getElementById('adminPanelCredInput').value;
+      if (!isAdminCredentialValid(val)) {
+        showToast('PIN atau Password Admin salah!', 'error');
+        return;
+      }
+      state.adminUnlocked = true;
+      document.getElementById('adminPanelLockBox').classList.add('hidden');
+      document.getElementById('adminPanelUnlockedBox').classList.remove('hidden');
+      renderAdminAccountPanel();
+      showToast('Pengaturan Admin dibuka.', 'success');
+    }
+
+    function handleUserLogin() {
+      const uname = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPassword').value;
+      if (!uname || !pass) { showToast('Isi username dan password.', 'warning'); return; }
+      const found = state.users.find(u => String(u.Username || '').toLowerCase() === uname && u.Password === pass && u.Status !== 'Nonaktif');
+      if (!found) { showToast('Username atau password salah.', 'error'); return; }
+      state.currentUser = { ...found };
+      if (found.Role === 'admin') state.adminUnlocked = true;
+      localStorage.setItem('sinilai_current_user', JSON.stringify(state.currentUser));
+      if (found.Nama) state.settings.NamaGuru = found.Nama;
+      if (found.NIP !== undefined) state.settings.NIPGuru = found.NIP;
+      if (found.Mapel) {
+        state.settings.MataPelajaran = found.Mapel;
+        const selMapel = document.getElementById('filterMapel');
+        if (selMapel && Array.from(selMapel.options).some(o => o.value === found.Mapel)) {
+          selMapel.value = found.Mapel;
+          applyClassesForMapel(found.Mapel);
+        }
+      }
+      saveToLocalCache();
+      document.getElementById('loginPassword').value = '';
+      updateAuthUI();
+      renderAll();
+      closeModal('authModal');
+      showToast(`Selamat datang, ${found.Nama}!`, 'success');
+    }
+
+    function logoutUser() {
+      state.currentUser = null;
+      state.adminUnlocked = false;
+      localStorage.removeItem('sinilai_current_user');
+      updateAuthUI();
+      showToast('Anda telah keluar dari akun.', 'info');
+    }
+
+    function renderAdminAccountPanel() {
+      document.getElementById('adminPinInput').value = state.adminPin || '123456';
+      const adminUser = state.users.find(u => u.Role === 'admin');
+      document.getElementById('adminPassInput').value = adminUser ? adminUser.Password : 'admin123';
+      const wrap = document.getElementById('teacherAccountsList');
+      if (!wrap) return;
+      wrap.innerHTML = state.users.map(u => `
+        <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs bg-white hover:bg-[#FAF9FE]">
+          <div>
+            <p class="font-extrabold text-[#1E1B3A]">${escapeHtml(u.Nama)} <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.Role === 'admin' ? 'bg-[#EFEAFE] text-[#5429D6]' : 'bg-emerald-50 text-emerald-700'}">${escapeHtml(u.Role.toUpperCase())}</span></p>
+            <p class="text-[11px] text-[#8A86A3]">Username: <strong>${escapeHtml(u.Username)}</strong>${u.Mapel ? ' • Mapel: ' + escapeHtml(u.Mapel) : ''}${u.NIP ? ' • NIP: ' + escapeHtml(u.NIP) : ''}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="editTeacherAccount('${escapeHtml(u.ID)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#6C3FF5] bg-[#EFEAFE] hover:bg-[#E4DCFD] cursor-pointer">Edit</button>
+            <button type="button" onclick="deleteTeacherAccount('${escapeHtml(u.ID)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer">Hapus</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function saveAdminSecurity() {
+      if (!isAdminSession()) return;
+      const newPin = document.getElementById('adminPinInput').value.trim();
+      const newPass = document.getElementById('adminPassInput').value.trim();
+      if (newPin.length < 4) { showToast('PIN Admin minimal 4 karakter.', 'warning'); return; }
+      if (newPass.length < 4) { showToast('Password Admin minimal 4 karakter.', 'warning'); return; }
+      state.adminPin = newPin;
+      localStorage.setItem('sinilai_admin_pin', newPin);
+      const adminUser = state.users.find(u => u.Role === 'admin');
+      if (adminUser) adminUser.Password = newPass;
+      localStorage.setItem('sinilai_users', JSON.stringify(state.users));
+      if (gasUrl) { try { await apiPost('saveUsersBatch', { users: state.users }); } catch (e) {} }
+      showToast('PIN & Password Admin berhasil diperbarui!', 'success');
+    }
+
+    function editTeacherAccount(id) {
+      const u = state.users.find(x => x.ID === id);
+      if (!u) return;
+      document.getElementById('editUserId').value = u.ID;
+      document.getElementById('newUserUsername').value = u.Username;
+      document.getElementById('newUserPassword').value = u.Password;
+      document.getElementById('newUserRole').value = u.Role;
+      document.getElementById('newUserNama').value = u.Nama;
+      document.getElementById('newUserNip').value = u.NIP || '';
+      document.getElementById('newUserMapel').value = u.Mapel || '';
+    }
+
+    async function saveTeacherAccount() {
+      if (!isAdminSession()) return;
+      const editId = document.getElementById('editUserId').value.trim();
+      const username = document.getElementById('newUserUsername').value.trim();
+      const password = document.getElementById('newUserPassword').value.trim();
+      const role = document.getElementById('newUserRole').value;
+      const nama = document.getElementById('newUserNama').value.trim();
+      const nip = document.getElementById('newUserNip').value.trim();
+      const mapel = document.getElementById('newUserMapel').value.trim();
+      if (!username || !password || !nama) { showToast('Username, password, dan nama pengajar wajib diisi.', 'warning'); return; }
+      const dup = state.users.find(u => u.Username.toLowerCase() === username.toLowerCase() && u.ID !== editId);
+      if (dup) { showToast('Username sudah dipakai akun lain.', 'warning'); return; }
+
+      const rec = { ID: editId || ('USR-' + Date.now()), Username: username, Password: password, Nama: nama, NIP: nip, Role: role, Mapel: mapel, Status: 'Aktif' };
+      const idx = state.users.findIndex(u => u.ID === rec.ID);
+      if (idx >= 0) state.users[idx] = rec; else state.users.push(rec);
+
+      localStorage.setItem('sinilai_users', JSON.stringify(state.users));
+      if (gasUrl) { try { await apiPost('saveUsersBatch', { users: [rec] }); } catch (e) {} }
+      ['editUserId', 'newUserUsername', 'newUserPassword', 'newUserNama', 'newUserNip', 'newUserMapel'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('newUserRole').value = 'guru';
+      renderAdminAccountPanel();
+      showToast(`Akun ${rec.Nama} berhasil disimpan.`, 'success');
+    }
+
+    async function deleteTeacherAccount(id) {
+      if (!isAdminSession()) return;
+      const target = state.users.find(u => u.ID === id);
+      if (!target) return;
+      if (target.Role === 'admin' && state.users.filter(u => u.Role === 'admin').length <= 1) {
+        showToast('Minimal harus ada 1 akun Admin.', 'warning');
+        return;
+      }
+      state.users = state.users.filter(u => u.ID !== id);
+      localStorage.setItem('sinilai_users', JSON.stringify(state.users));
+      if (gasUrl) { try { await apiPost('deleteUser', { id }); } catch (e) {} }
+      renderAdminAccountPanel();
+      showToast(`Akun ${target.Nama} dihapus.`, 'info');
     }
 
     function parseNum(val) {
@@ -1126,6 +1508,10 @@
           state.students = Array.isArray(data.students) ? data.students : [];
           state.grades = Array.isArray(data.grades) ? data.grades : [];
           state.topics = Array.isArray(data.topics) ? data.topics : [];
+          if (Array.isArray(data.users) && data.users.length) {
+            state.users = data.users;
+            localStorage.setItem('sinilai_users', JSON.stringify(state.users));
+          }
           updateConnectionBadge(true);
           showToast('Tersinkron dengan Google Sheets.', 'success');
         } catch (err) {
@@ -1138,6 +1524,7 @@
         loadLocalFallback();
       }
       skeleton.classList.add('hidden');
+      updateAuthUI();
       syncFiltersFromSettings();
       renderAll();
     }
@@ -2385,382 +2772,3 @@
       showToast('Data siswa disimpan.', 'success');
     }
 
-    function confirmDeleteStudent(id, name) {
-      document.getElementById('deleteConfirmText').textContent = `Siswa "${name}" akan dihapus dari kelas.`;
-      document.getElementById('btnConfirmDelete').onclick = async () => {
-        state.students = state.students.filter(s => s.ID !== id);
-        saveToLocalCache(); closeModal('deleteConfirmModal'); renderAll();
-        if (gasUrl) { try { await apiPost('deleteStudent', { id }); } catch (e) {} }
-        showToast('Siswa dihapus.', 'info');
-      };
-      openModal('deleteConfirmModal');
-    }
-
-    function openImportModal() {
-      document.getElementById('importTargetKelas').textContent = document.getElementById('filterKelas').value;
-      document.getElementById('importTextarea').value = '';
-      openModal('importModal');
-    }
-
-    async function processBulkImport() {
-      const raw = document.getElementById('importTextarea').value.trim();
-      if (!raw) { showToast('Tempel data siswa dulu.', 'warning'); return; }
-      const kls = document.getElementById('filterKelas').value, jenjang = document.getElementById('filterJenjang').value;
-      const imported = [];
-      raw.split(/\r?\n/).filter(Boolean).forEach((line, idx) => {
-        const parts = line.split(/\t|;|,/).map(p => p.trim());
-        let nisn = '', nama = '', jk = 'L';
-        if (parts.length >= 3) { nisn = parts[0]; nama = parts[1]; jk = parts[2].toUpperCase().startsWith('P') ? 'P' : 'L'; }
-        else if (parts.length === 2) { if (/^\d+$/.test(parts[0])) { nisn = parts[0]; nama = parts[1]; } else { nama = parts[0]; jk = parts[1].toUpperCase().startsWith('P') ? 'P' : 'L'; } }
-        else nama = parts[0];
-        if (!nama) return;
-        const rec = { ID: `SIS-${Date.now()}-${idx}`, NISN: nisn, NamaSiswa: nama, JK: jk, Jenjang: jenjang, Kelas: kls, Status: 'Aktif' };
-        state.students.push(rec); imported.push(rec);
-      });
-      saveToLocalCache(); closeModal('importModal'); renderAll();
-      if (gasUrl && imported.length) { try { await apiPost('bulkImportStudents', { students: imported }); } catch (e) {} }
-      showToast(`Berhasil mengimpor ${imported.length} siswa.`, 'success');
-    }
-
-    function switchTab(tabName, scrollToTarget = false) {
-      state.activeTab = tabName;
-      ['nilai', 'rapor', 'hadir', 'siswa', 'a4'].forEach(t => {
-        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tabName);
-        const btn = document.getElementById(`tabBtn-${t}`);
-        if (btn) btn.className = t === tabName ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#6C3FF5] text-white whitespace-nowrap inline-flex items-center gap-1' : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#6F6B88] hover:text-[#1E1B3A] whitespace-nowrap inline-flex items-center gap-1';
-      });
-      setActiveRail(tabName);
-      document.getElementById('nilaiSubSwitch').classList.toggle('hidden', tabName !== 'nilai');
-      renderAll();
-      if (scrollToTarget) {
-        const target = document.getElementById(`panel-${tabName}`);
-        if (target && typeof target.scrollIntoView === 'function') {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
-    }
-
-    function setScoreMode(mode) {
-      state.scoreMode = mode;
-      ['all', 'P', 'K'].forEach(m => {
-        document.getElementById(`modeBtn-${m}`).className = m === mode ? 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#EFEAFE] text-[#6C3FF5]' : 'px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#6F6B88]';
-      });
-      renderGradesTable();
-    }
-
-    // =========================================================================
-    // LEMBAR KERTAS A4 (PRATINJAU, EDIT LANGSUNG, CETAK PDF & UNDUH WORD)
-    // =========================================================================
-    let a4EditMode = false;
-
-    function onA4DocTypeChange() {
-      const type = document.getElementById('a4DocType').value;
-      document.getElementById('a4Orientation').value = type === 'nilai' ? 'landscape' : 'portrait';
-      renderA4Sheet();
-    }
-
-    function toggleA4EditMode() {
-      a4EditMode = !a4EditMode;
-      const sheet = document.getElementById('a4Sheet');
-      const btnEdit = document.getElementById('btnA4Edit');
-      const btnSave = document.getElementById('btnA4Save');
-      sheet.classList.toggle('a4-editable', a4EditMode);
-      btnSave.classList.toggle('hidden', !a4EditMode);
-      btnEdit.innerHTML = a4EditMode
-        ? `<i data-lucide="x" class="w-3.5 h-3.5"></i> <span>Selesai Edit</span>`
-        : `<i data-lucide="pencil" class="w-3.5 h-3.5"></i> <span>Perbaiki di Kertas A4</span>`;
-      renderA4Sheet();
-      if (window.lucide) lucide.createIcons();
-      if (a4EditMode) showToast('Mode Edit A4 aktif. Klik teks/angka bergaris putus-putus untuk memperbaiki.', 'info');
-    }
-
-    function saveA4Edits() {
-      const sheet = document.getElementById('a4Sheet');
-      const s = state.settings;
-      const kls = getSelectedClassesLabel();
-      const sem = document.getElementById('filterSemester').value;
-      const mapel = document.getElementById('filterMapel').value;
-
-      sheet.querySelectorAll('[data-a4-setting]').forEach(el => {
-        const key = el.dataset.a4Setting;
-        if (key) s[key] = el.textContent.trim();
-      });
-
-      sheet.querySelectorAll('[data-a4-stu]').forEach(el => {
-        const sid = el.dataset.a4Stu, field = el.dataset.a4Field;
-        const st = state.students.find(x => x.ID === sid);
-        if (st && field) st[field] = el.textContent.trim();
-      });
-
-      const touchedGrades = [];
-      sheet.querySelectorAll('[data-a4-grade]').forEach(el => {
-        const sid = el.dataset.a4Grade, col = el.dataset.a4Col;
-        const g = getOrCreateGrade(sid);
-        let val = el.textContent.trim();
-        if (val === '-') val = '';
-        g[col] = val;
-        const calc = computeGrades(g);
-        g.RataP = calc.rataP; g.RapotP = calc.rapotP; g.RataK = calc.rataK; g.RapotK = calc.rapotK;
-        g.Kelas = kls; g.Semester = sem; g.MataPelajaran = mapel;
-        if (!touchedGrades.includes(g)) touchedGrades.push(g);
-      });
-
-      saveToLocalCache();
-      if (gasUrl) {
-        apiPost('saveSettings', s).catch(() => {});
-        if (touchedGrades.length) apiPost('saveGradesBatch', { grades: touchedGrades }).catch(() => {});
-      }
-      a4EditMode = false;
-      document.getElementById('btnA4Save').classList.add('hidden');
-      sheet.classList.remove('a4-editable');
-      document.getElementById('btnA4Edit').innerHTML = `<i data-lucide="pencil" class="w-3.5 h-3.5"></i> <span>Perbaiki di Kertas A4</span>`;
-      renderAll();
-      showToast('Perubahan pada lembar A4 berhasil disimpan!', 'success');
-    }
-
-    function renderA4Sheet() {
-      const sheet = document.getElementById('a4Sheet');
-      if (!sheet) return;
-      const docType = document.getElementById('a4DocType').value;
-      const orient = document.getElementById('a4Orientation').value;
-      sheet.className = `a4-sheet ${orient} ${a4EditMode ? 'a4-editable' : ''}`;
-
-      const s = state.settings;
-      const kls = getSelectedClassesLabel();
-      const sem = document.getElementById('filterSemester').value;
-      const mapel = document.getElementById('filterMapel').value;
-      const jenjang = document.getElementById('filterJenjang').value;
-      const kktp = Number(s.KKTP || 75);
-      const students = getFilteredStudents();
-      const ce = a4EditMode ? 'contenteditable="true"' : '';
-
-      const docTitles = {
-        rapor: 'DAFTAR NILAI RAPOR SISWA',
-        nilai: 'DAFTAR NILAI PROSES BELAJAR MENGAJAR',
-        siswa: 'DAFTAR NAMA SISWA',
-        hadir: 'REKAPITULASI KEHADIRAN SISWA (S / I / A)'
-      };
-
-      const kopHtml = `
-        <div style="text-align:center;border-bottom:2px solid #0F172A;padding-bottom:8px;margin-bottom:12px;">
-          <div style="font-size:15px;font-weight:800;text-transform:uppercase;" data-a4-setting="NamaSekolah" ${ce}>${escapeHtml(s.NamaSekolah)}</div>
-          <div style="font-size:11px;color:#475569;margin-top:2px;" data-a4-setting="AlamatSekolah" ${ce}>${escapeHtml(s.AlamatSekolah)}</div>
-        </div>
-        <div style="text-align:center;margin-bottom:10px;">
-          <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">${docTitles[docType]}</div>
-          <div style="font-size:11px;color:#334155;margin-top:3px;">
-            Jenjang: <strong>${escapeHtml(jenjang)}</strong> &nbsp;|&nbsp;
-            Kelas: <strong>${escapeHtml(kls)}</strong> &nbsp;|&nbsp;
-            ${docType !== 'siswa' ? `Mapel: <strong>${escapeHtml(mapel)}</strong> &nbsp;|&nbsp; Semester: <strong>${escapeHtml(sem)}</strong> &nbsp;|&nbsp;` : ''}
-            Tahun Pelajaran: <strong data-a4-setting="TahunPelajaran" ${ce}>${escapeHtml(s.TahunPelajaran)}</strong>
-          </div>
-        </div>
-      `;
-
-      let tableHtml = '';
-      if (!students.length) {
-        tableHtml = `<p style="text-align:center;padding:30px 0;font-size:12px;color:#64748B;">Belum ada data siswa pada kelas ${escapeHtml(kls)}.</p>`;
-      } else if (docType === 'rapor') {
-        tableHtml = `
-          <table class="a4-table">
-            <thead>
-              <tr>
-                <th style="width:32px;">No</th>
-                <th style="width:105px;">NISN</th>
-                <th style="text-align:left;">Nama Siswa</th>
-                <th style="width:34px;">L/P</th>
-                <th style="width:85px;">Nilai Pengetahuan (P)</th>
-                <th style="width:85px;">Nilai Keterampilan (K)</th>
-                <th style="width:110px;">Predikat</th>
-                <th style="width:80px;">Keterangan</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${students.map((st, idx) => {
-                const calc = computeGrades(getOrCreateGrade(st.ID));
-                const pVal = calc.rapotP, kVal = calc.rapotK;
-                const tuntas = (pVal !== '' && pVal >= kktp) && (kVal === '' || kVal >= kktp);
-                const ket = pVal === '' ? '-' : (tuntas ? 'Tuntas' : 'Remedial');
-                return `<tr>
-                  <td style="text-align:center;">${idx + 1}</td>
-                  <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NISN" ${ce}>${escapeHtml(st.NISN || '-')}</td>
-                  <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
-                  <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="JK" ${ce}>${escapeHtml(st.JK)}</td>
-                  <td style="text-align:center;font-weight:700;">${pVal !== '' ? pVal : '-'}</td>
-                  <td style="text-align:center;font-weight:700;">${kVal !== '' ? kVal : '-'}</td>
-                  <td style="text-align:center;">${escapeHtml(getPredikat(pVal, kktp))}</td>
-                  <td style="text-align:center;font-weight:600;">${ket}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        `;
-      } else if (docType === 'nilai') {
-        const pCols = ['P1','P2','P3','P4','P5','P6','UH'];
-        const kCols = ['K1','K2','K3','K4','K5','K6','K7','K8'];
-        tableHtml = `
-          <table class="a4-table" style="font-size:10px;">
-            <thead>
-              <tr>
-                <th rowspan="2">No</th>
-                <th rowspan="2" style="text-align:left;min-width:130px;">Nama Siswa</th>
-                <th rowspan="2">L/P</th>
-                <th colspan="11">Pengetahuan (P)</th>
-                <th colspan="10">Keterampilan (K)</th>
-              </tr>
-              <tr>
-                ${pCols.map((c,i) => `<th>${c === 'UH' ? 'UH' : i+1}</th>`).join('')}
-                <th>Rata</th><th>PTS</th><th>ASAS</th><th>Rapot P</th>
-                ${kCols.map((c,i) => `<th>${i+1}</th>`).join('')}
-                <th>Rata</th><th>Rapot K</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${students.map((st, idx) => {
-                const g = getOrCreateGrade(st.ID);
-                const c = computeGrades(g);
-                return `<tr>
-                  <td style="text-align:center;">${idx + 1}</td>
-                  <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
-                  <td style="text-align:center;">${escapeHtml(st.JK)}</td>
-                  ${pCols.map(col => `<td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="${col}" ${ce}>${escapeHtml(g[col] || '')}</td>`).join('')}
-                  <td style="text-align:center;font-weight:700;background:#F8FAFC;">${c.rataP !== '' ? c.rataP : '-'}</td>
-                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="PTS" ${ce}>${escapeHtml(g.PTS || '')}</td>
-                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="ASAS" ${ce}>${escapeHtml(g.ASAS || '')}</td>
-                  <td style="text-align:center;font-weight:800;background:#EEF2FF;">${c.rapotP !== '' ? c.rapotP : '-'}</td>
-                  ${kCols.map(col => `<td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="${col}" ${ce}>${escapeHtml(g[col] || '')}</td>`).join('')}
-                  <td style="text-align:center;font-weight:700;background:#F8FAFC;">${c.rataK !== '' ? c.rataK : '-'}</td>
-                  <td style="text-align:center;font-weight:800;background:#ECFDF5;">${c.rapotK !== '' ? c.rapotK : '-'}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        `;
-      } else if (docType === 'siswa') {
-        const countL = students.filter(x => x.JK === 'L').length;
-        const countP = students.filter(x => x.JK === 'P').length;
-        tableHtml = `
-          <table class="a4-table">
-            <thead>
-              <tr>
-                <th style="width:36px;">No</th>
-                <th style="width:120px;">NISN / Induk</th>
-                <th style="text-align:left;">Nama Lengkap Siswa</th>
-                <th style="width:45px;">L/P</th>
-                <th style="width:90px;">Jenjang</th>
-                <th style="width:70px;">Kelas</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${students.map((st, idx) => `<tr>
-                <td style="text-align:center;">${idx + 1}</td>
-                <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NISN" ${ce}>${escapeHtml(st.NISN || '-')}</td>
-                <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
-                <td style="text-align:center;" data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="JK" ${ce}>${escapeHtml(st.JK)}</td>
-                <td style="text-align:center;">${escapeHtml(st.Jenjang || jenjang)}</td>
-                <td style="text-align:center;">${escapeHtml(st.Kelas)}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>
-          <p style="font-size:11px;margin-top:8px;">Rekap: Laki-laki = <strong>${countL}</strong>, Perempuan = <strong>${countP}</strong>, Total = <strong>${students.length}</strong> siswa.</p>
-        `;
-      } else {
-        tableHtml = `
-          <table class="a4-table">
-            <thead>
-              <tr>
-                <th style="width:36px;">No</th>
-                <th style="text-align:left;">Nama Siswa</th>
-                <th style="width:40px;">L/P</th>
-                <th style="width:60px;">Sakit (S)</th>
-                <th style="width:60px;">Izin (I)</th>
-                <th style="width:60px;">Alpa (A)</th>
-                <th style="width:65px;">Total</th>
-                <th style="text-align:left;">Catatan Guru</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${students.map((st, idx) => {
-                const g = getOrCreateGrade(st.ID);
-                const tot = (Number(g.Sakit) || 0) + (Number(g.Izin) || 0) + (Number(g.Alpa) || 0);
-                return `<tr>
-                  <td style="text-align:center;">${idx + 1}</td>
-                  <td data-a4-stu="${escapeHtml(st.ID)}" data-a4-field="NamaSiswa" ${ce}>${escapeHtml(st.NamaSiswa)}</td>
-                  <td style="text-align:center;">${escapeHtml(st.JK)}</td>
-                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Sakit" ${ce}>${escapeHtml(g.Sakit || '0')}</td>
-                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Izin" ${ce}>${escapeHtml(g.Izin || '0')}</td>
-                  <td style="text-align:center;" data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Alpa" ${ce}>${escapeHtml(g.Alpa || '0')}</td>
-                  <td style="text-align:center;font-weight:700;">${tot}</td>
-                  <td data-a4-grade="${escapeHtml(st.ID)}" data-a4-col="Catatan" ${ce}>${escapeHtml(g.Catatan || '')}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        `;
-      }
-
-      const signHtml = `
-        <table style="width:100%;margin-top:22px;font-size:11px;border:none;">
-          <tr>
-            <td style="width:50%;border:none;vertical-align:top;">
-              <div>Mengetahui,</div>
-              <div>Kepala Sekolah / Madrasah</div>
-              <div style="height:48px;"></div>
-              <div style="font-weight:700;text-decoration:underline;" data-a4-setting="KepalaSekolah" ${ce}>${escapeHtml(s.KepalaSekolah)}</div>
-              <div>NIP. <span data-a4-setting="NIPKepala" ${ce}>${escapeHtml(s.NIPKepala)}</span></div>
-            </td>
-            <td style="width:50%;border:none;vertical-align:top;text-align:right;">
-              <div>Cimahi, ............................ 2026</div>
-              <div>Guru Mata Pelajaran</div>
-              <div style="height:48px;"></div>
-              <div style="font-weight:700;text-decoration:underline;" data-a4-setting="NamaGuru" ${ce}>${escapeHtml(s.NamaGuru)}</div>
-              <div>NIP. <span data-a4-setting="NIPGuru" ${ce}>${escapeHtml(s.NIPGuru)}</span></div>
-            </td>
-          </tr>
-        </table>
-      `;
-
-      sheet.innerHTML = kopHtml + tableHtml + signHtml;
-    }
-
-    function printA4Pdf() {
-      const orient = document.getElementById('a4Orientation').value;
-      let styleEl = document.getElementById('dynamicPageSize');
-      if (!styleEl) {
-        styleEl = document.createElement('style');
-        styleEl.id = 'dynamicPageSize';
-        document.head.appendChild(styleEl);
-      }
-      styleEl.textContent = `@page { size: A4 ${orient}; margin: 10mm; }`;
-      setTimeout(() => window.print(), 100);
-    }
-
-    function downloadA4Word() {
-      const sheet = document.getElementById('a4Sheet');
-      const orient = document.getElementById('a4Orientation').value;
-      const docType = document.getElementById('a4DocType').value;
-      const kls = document.getElementById('filterKelas').value;
-      const clone = sheet.cloneNode(true);
-      clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
-      const wordHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>@page { size: A4 ${orient}; margin: 12mm; } body { font-family: Arial, sans-serif; font-size: 11pt; } .a4-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; } .a4-table th, .a4-table td { border: 1px solid #334155; padding: 4px 5px; } .a4-table th { background: #F1F5F9; font-weight: bold; text-align: center; }</style></head><body>${clone.innerHTML}</body></html>`;
-      triggerBlobDownload(new Blob(['\uFEFF' + wordHtml], { type: 'application/msword;charset=utf-8;' }), `Dokumen_A4_${docType}_${kls}.doc`);
-      showToast('Dokumen A4 Word (.doc) berhasil diunduh!', 'success');
-    }
-
-    function printReport() {
-      const map = { nilai: 'nilai', rapor: 'rapor', hadir: 'hadir', siswa: 'siswa', a4: document.getElementById('a4DocType').value };
-      const targetDoc = map[state.activeTab] || 'rapor';
-      switchTab('a4');
-      document.getElementById('a4DocType').value = targetDoc;
-      onA4DocTypeChange();
-      setTimeout(() => printA4Pdf(), 180);
-    }
-
-    document.querySelectorAll('img[data-app-icon]').forEach(img => { img.src = SINILAI_ICON; });
-    document.addEventListener('DOMContentLoaded', () => {
-      if (window.lucide) lucide.createIcons();
-      loadAllData();
-    });
-  </script>
-</body>
-</html>
