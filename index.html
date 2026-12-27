@@ -871,6 +871,7 @@
       grades: [],
       topics: [],
       customClasses: JSON.parse(localStorage.getItem('sinilai_custom_classes') || '[]'),
+      hiddenClasses: JSON.parse(localStorage.getItem('sinilai_hidden_classes') || '[]'),
       customMapels: JSON.parse(localStorage.getItem('sinilai_custom_mapels') || '[]'),
       selectedClasses: JSON.parse(localStorage.getItem('sinilai_selected_classes') || '[]'),
       activeTab: 'nilai',
@@ -1086,11 +1087,12 @@
 
     function getAllClassesForJenjang() {
       const jenjang = document.getElementById('filterJenjang').value;
+      const hidden = new Set(state.hiddenClasses || []);
       return Array.from(new Set([
         ...(JENJANG_PRESETS[jenjang] || []),
         ...state.customClasses,
         ...state.students.filter(s => s.Jenjang === jenjang || !s.Jenjang).map(s => s.Kelas).filter(Boolean)
-      ]));
+      ])).filter(c => !hidden.has(c));
     }
 
     function getSelectedClasses() {
@@ -1137,16 +1139,20 @@
           const checked = selected.includes(c) ? 'checked' : '';
           const cnt = state.students.filter(s => s.Kelas === c && s.Status !== 'Nonaktif').length;
           return `
-            <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl hover:bg-[#F7F5FE] cursor-pointer text-xs">
-              <span class="flex items-center gap-2 font-semibold text-[#1E1B3A]">
+            <div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl hover:bg-[#F7F5FE] text-xs group">
+              <label class="flex items-center gap-2 font-semibold text-[#1E1B3A] cursor-pointer flex-1 min-w-0">
                 <input type="checkbox" value="${escapeHtml(c)}" ${checked} onchange="onToggleClassCheckbox(this)"
-                  class="w-4 h-4 rounded accent-[#6C3FF5] cursor-pointer">
-                <span>${escapeHtml(c)}</span>
-              </span>
-              ${cnt > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#EFEAFE] text-[#6C3FF5]">${cnt}</span>` : ''}
-            </label>
+                  class="w-4 h-4 rounded accent-[#6C3FF5] cursor-pointer shrink-0">
+                <span class="truncate">${escapeHtml(c)}</span>
+              </label>
+              <div class="flex items-center gap-1 shrink-0">
+                ${cnt > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#EFEAFE] text-[#6C3FF5]">${cnt}</span>` : ''}
+                ${all.length > 1 ? `<button type="button" onclick="confirmDeleteClass('${escapeHtml(c)}')" title="Hapus kelas ${escapeHtml(c)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+              </div>
+            </div>
           `;
         }).join('');
+        if (window.lucide) lucide.createIcons({ nodes: [container] });
       }
     }
 
@@ -1205,10 +1211,48 @@
       const input = prompt('Masukkan nama Kelas / Rombel baru (misal: 7K, 4C, XII-IPA-2):');
       if (!input || !input.trim()) return;
       const val = input.trim();
+      state.hiddenClasses = (state.hiddenClasses || []).filter(c => c !== val);
+      localStorage.setItem('sinilai_hidden_classes', JSON.stringify(state.hiddenClasses));
       if (!state.customClasses.includes(val)) { state.customClasses.push(val); localStorage.setItem('sinilai_custom_classes', JSON.stringify(state.customClasses)); }
       if (!state.selectedClasses.includes(val)) state.selectedClasses.push(val);
       populateClassOptions();
       onContextChange();
+    }
+
+    function confirmDeleteClass(clsName) {
+      const all = getAllClassesForJenjang();
+      if (all.length <= 1) {
+        showToast('Minimal harus ada 1 kelas tersisa.', 'warning');
+        return;
+      }
+      const cnt = state.students.filter(s => s.Kelas === clsName && s.Status !== 'Nonaktif').length;
+      document.getElementById('deleteConfirmText').textContent = cnt > 0
+        ? `Kelas "${clsName}" beserta ${cnt} siswa di dalamnya akan dihapus dari daftar.`
+        : `Kelas "${clsName}" akan dihapus dari daftar kelas.`;
+      document.getElementById('btnConfirmDelete').onclick = async () => {
+        if (!state.hiddenClasses.includes(clsName)) {
+          state.hiddenClasses.push(clsName);
+          localStorage.setItem('sinilai_hidden_classes', JSON.stringify(state.hiddenClasses));
+        }
+        state.customClasses = state.customClasses.filter(c => c !== clsName);
+        localStorage.setItem('sinilai_custom_classes', JSON.stringify(state.customClasses));
+        state.selectedClasses = (state.selectedClasses || []).filter(c => c !== clsName);
+
+        const removedStudents = state.students.filter(s => s.Kelas === clsName);
+        state.students = state.students.filter(s => s.Kelas !== clsName);
+        saveToLocalCache();
+        closeModal('deleteConfirmModal');
+        populateClassOptions();
+        onContextChange();
+
+        if (gasUrl && removedStudents.length) {
+          for (const st of removedStudents) {
+            try { await apiPost('deleteStudent', { id: st.ID }); } catch (e) {}
+          }
+        }
+        showToast(`Kelas "${clsName}" berhasil dihapus.`, 'info');
+      };
+      openModal('deleteConfirmModal');
     }
 
     function promptAddCustomMapel() {
