@@ -43,7 +43,12 @@
       display: grid;
       place-items: center;
       color: #7D7A94;
+      cursor: pointer;
       transition: all 0.2s ease;
+    }
+    .nav-rail-btn svg,
+    .nav-rail-btn i {
+      pointer-events: none;
     }
     .nav-rail-btn:hover {
       background: #F2EEFE;
@@ -133,12 +138,12 @@
   <div class="app-shell max-w-[1440px] mx-auto rounded-[28px] p-3 sm:p-5 flex flex-col lg:flex-row gap-5 min-h-[calc(100vh-3rem)]">
 
     <!-- LEFT VERTICAL ICON SIDEBAR -->
-    <aside class="no-print bg-white rounded-[22px] px-3 py-3 lg:py-5 flex lg:flex-col items-center justify-between gap-4 shadow-sm border border-[#EEEDF7] shrink-0">
+    <aside class="no-print relative z-30 bg-white rounded-[22px] px-3 py-3 lg:py-5 flex lg:flex-col items-center justify-between gap-4 shadow-sm border border-[#EEEDF7] shrink-0">
       <div class="flex lg:flex-col items-center gap-4 lg:gap-6">
         <!-- Brand Icon -->
-        <div class="w-11 h-11 rounded-2xl bg-white border border-[#ECEAF6] p-0.5 grid place-items-center shadow-md shadow-[#6C3FF5]/15 overflow-hidden" title="SiNilai Digital">
-          <img data-app-icon alt="SiNilai Digital" class="w-full h-full object-contain rounded-xl">
-        </div>
+        <button type="button" onclick="switchTab('nilai')" class="w-11 h-11 rounded-2xl bg-white border border-[#ECEAF6] p-0.5 grid place-items-center shadow-md shadow-[#6C3FF5]/15 overflow-hidden cursor-pointer hover:scale-105 transition-transform" title="SiNilai Digital — Kembali ke Input Nilai">
+          <img data-app-icon alt="SiNilai Digital" class="w-full h-full object-contain rounded-xl pointer-events-none">
+        </button>
 
         <!-- Navigation Icons -->
         <nav class="flex lg:flex-col items-center gap-2 lg:gap-3">
