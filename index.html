@@ -202,42 +202,42 @@
     <div class="flex-1 min-w-0 flex flex-col gap-5">
 
       <!-- TOP SEARCH & PROFILE BAR -->
-      <header class="no-print flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 flex-1 min-w-[240px] max-w-xl">
+      <header class="no-print flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
           <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 text-[#9B97B2] absolute left-4 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="searchInput" oninput="debouncedSearch()" placeholder="Cari siswa, NISN, atau mata pelajaran..."
-              class="w-full rounded-2xl bg-white border border-[#ECEAF6] pl-11 pr-4 py-2.5 text-sm text-[#1E1B3A] placeholder-[#9B97B2] shadow-sm focus:outline-none focus:border-[#6C3FF5]">
+            <i data-lucide="search" class="w-4 h-4 text-[#9B97B2] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="search" id="searchInput" name="sinilai_search_box" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" oninput="debouncedSearch()" placeholder="Cari siswa, NISN, atau mata pelajaran..."
+              class="w-full rounded-2xl bg-white border border-[#ECEAF6] pl-10 pr-3 py-2 text-xs sm:text-sm text-[#1E1B3A] placeholder-[#9B97B2] shadow-sm focus:outline-none focus:border-[#6C3FF5]">
           </div>
           <button type="button" onclick="toggleFilterBar()" title="Filter Jenjang, Kelas & Mapel"
-            class="w-10 h-10 rounded-2xl bg-white border border-[#ECEAF6] text-[#5C587A] hover:text-[#6C3FF5] hover:border-[#D4C9FC] grid place-items-center shadow-sm transition-all">
+            class="w-9 h-9 rounded-2xl bg-white border border-[#ECEAF6] text-[#5C587A] hover:text-[#6C3FF5] hover:border-[#D4C9FC] grid place-items-center shadow-sm transition-all shrink-0 cursor-pointer">
             <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2 flex-wrap">
           <button type="button" onclick="openApiModal()" id="connectionBadge"
-            class="inline-flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-bold border transition-all cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100">
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-2xl text-xs font-bold border transition-all cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100">
             <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
             <span class="hidden sm:inline">Mode Demo</span>
           </button>
 
           <button type="button" onclick="openExcelModal()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 shadow-sm transition-all">
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-2xl text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 shadow-sm transition-all cursor-pointer">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Template Excel</span>
+            <span class="hidden lg:inline">Template Excel</span>
           </button>
 
           <button type="button" onclick="openAuthModal()" id="authStatusBtn"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold border border-[#DFD6FD] bg-[#F4F0FF] text-[#5429D6] hover:bg-[#EAE2FE] shadow-sm cursor-pointer transition-all">
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-2xl text-xs font-bold border border-[#DFD6FD] bg-[#F4F0FF] text-[#5429D6] hover:bg-[#EAE2FE] shadow-sm cursor-pointer transition-all">
             <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
             <span id="authStatusLabel" class="hidden sm:inline">Login Pengajar</span>
           </button>
 
-          <button type="button" onclick="openSettingsModal()"
-            class="flex items-center gap-2.5 bg-white border border-[#ECEAF6] rounded-2xl pl-2 pr-3 py-1.5 shadow-sm hover:border-[#D4C9FC] transition-all cursor-pointer">
-            <img data-app-icon alt="SiNilai Digital" class="w-9 h-9 rounded-xl object-contain shrink-0">
-            <div class="text-left hidden md:block">
+          <button type="button" onclick="openSettingsModal()" title="Pengaturan Sekolah & Profil"
+            class="flex items-center gap-2 bg-white border border-[#ECEAF6] rounded-2xl pl-1.5 pr-2.5 py-1 shadow-sm hover:border-[#D4C9FC] transition-all cursor-pointer shrink-0">
+            <img data-app-icon alt="SiNilai Digital" class="w-8 h-8 rounded-xl object-contain shrink-0">
+            <div class="text-left hidden xl:block">
               <p id="topTeacherName" class="text-xs font-bold text-[#1E1B3A] leading-tight">Guru Pengajar</p>
               <p id="topSchoolName" class="text-[10px] text-[#8A86A3] leading-tight">Nama Sekolah / Madrasah</p>
             </div>
@@ -768,7 +768,7 @@
           </div>
         </div>
         <div class="flex gap-2">
-          <input type="password" id="apiAdminCredentialInput" onkeydown="if(event.key==='Enter') verifyAdminForApi()" placeholder="Masukkan PIN atau Password Admin..."
+          <input type="password" id="apiAdminCredentialInput" autocomplete="new-password" onkeydown="if(event.key==='Enter') verifyAdminForApi()" placeholder="Masukkan PIN atau Password Admin..."
             class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#6C3FF5]">
           <button type="button" onclick="verifyAdminForApi()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6] cursor-pointer">Buka Kunci</button>
         </div>
@@ -831,11 +831,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Username</label>
-            <input type="text" id="loginUsername" placeholder="Contoh: guru1 atau admin" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+            <input type="text" id="loginUsername" autocomplete="off" placeholder="Contoh: guru1 atau admin" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
-            <input type="password" id="loginPassword" onkeydown="if(event.key==='Enter') handleUserLogin()" placeholder="Masukkan password..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+            <input type="password" id="loginPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') handleUserLogin()" placeholder="Masukkan password..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -849,7 +849,7 @@
         <div id="adminPanelLockBox" class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
           <p class="text-xs font-extrabold text-amber-900">Verifikasi PIN atau Password Admin</p>
           <div class="flex gap-2">
-            <input type="password" id="adminPanelCredInput" onkeydown="if(event.key==='Enter') verifyAdminForPanel()" placeholder="Masukkan PIN atau Password Admin..." class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs">
+            <input type="password" id="adminPanelCredInput" autocomplete="new-password" onkeydown="if(event.key==='Enter') verifyAdminForPanel()" placeholder="Masukkan PIN atau Password Admin..." class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs">
             <button type="button" onclick="verifyAdminForPanel()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6] cursor-pointer">Buka Pengaturan Admin</button>
           </div>
         </div>
@@ -2765,10 +2765,4 @@
       const id = document.getElementById('editStudentId').value, nama = document.getElementById('stuNama').value.trim();
       if (!nama) { showToast('Nama wajib diisi.', 'warning'); return; }
       const rec = { ID: id || ('SIS-' + Date.now()), NISN: document.getElementById('stuNISN').value.trim(), NamaSiswa: nama, JK: document.getElementById('stuJK').value, Jenjang: document.getElementById('filterJenjang').value, Kelas: document.getElementById('stuKelas').value.trim() || document.getElementById('filterKelas').value, Status: 'Aktif' };
-      const idx = state.students.findIndex(s => s.ID === rec.ID);
-      if (idx >= 0) state.students[idx] = rec; else state.students.push(rec);
-      saveToLocalCache(); closeModal('studentModal'); renderAll();
-      if (gasUrl) { try { await apiPost('upsertStudent', rec); } catch (e) {} }
-      showToast('Data siswa disimpan.', 'success');
-    }
-
+      const idx = state.students.findIndex
