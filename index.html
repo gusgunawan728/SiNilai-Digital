@@ -273,11 +273,23 @@
                   <option value="SMA/MA/SMK">SMA / MA / SMK</option>
                 </select>
               </div>
-              <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-[#8A86A3] mb-1">Kelas / Rombel</label>
+              <div class="relative" id="kelasDropdownWrap">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-[#8A86A3] mb-1">Kelas / Rombel (Checklist)</label>
+                <input type="hidden" id="filterKelas" value="7J">
                 <div class="flex gap-1">
-                  <select id="filterKelas" onchange="onContextChange()" class="w-full rounded-xl border border-[#E5E3F1] bg-[#F9F8FD] px-2.5 py-2 text-xs font-bold text-[#1E1B3A] focus:outline-none focus:border-[#6C3FF5]"></select>
+                  <button type="button" id="kelasDropdownBtn" onclick="toggleKelasDropdown()"
+                    class="w-full rounded-xl border border-[#E5E3F1] bg-[#F9F8FD] px-2.5 py-2 text-xs font-bold text-[#1E1B3A] focus:outline-none focus:border-[#6C3FF5] flex items-center justify-between gap-1 text-left">
+                    <span id="kelasDropdownLabel" class="truncate">7J</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#8A86A3] shrink-0"></i>
+                  </button>
                   <button type="button" onclick="promptAddCustomClass()" class="px-2 rounded-xl border border-[#E5E3F1] text-[#6C3FF5] hover:bg-[#F2EEFE]" title="Tambah Rombel"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <div id="kelasDropdownMenu" class="hidden absolute left-0 right-0 mt-1.5 z-40 bg-white rounded-2xl border border-[#E5E3F1] shadow-xl p-2.5 space-y-2 min-w-[210px]">
+                  <div class="flex items-center justify-between gap-1 pb-1.5 border-b border-[#F1EFF9]">
+                    <button type="button" onclick="selectAllClasses(true)" class="text-[11px] font-bold text-[#6C3FF5] hover:underline">Pilih Semua</button>
+                    <button type="button" onclick="selectAllClasses(false)" class="text-[11px] font-semibold text-[#8A86A3] hover:text-[#1E1B3A]">Hanya 1 Kelas</button>
+                  </div>
+                  <div id="kelasChecklistItems" class="max-h-52 overflow-y-auto space-y-1 pr-1"></div>
                 </div>
               </div>
               <div>
@@ -860,6 +872,7 @@
       topics: [],
       customClasses: JSON.parse(localStorage.getItem('sinilai_custom_classes') || '[]'),
       customMapels: JSON.parse(localStorage.getItem('sinilai_custom_mapels') || '[]'),
+      selectedClasses: JSON.parse(localStorage.getItem('sinilai_selected_classes') || '[]'),
       activeTab: 'nilai',
       scoreMode: 'all',
       searchQuery: ''
@@ -993,7 +1006,8 @@
 
     function getOrCreateGrade(siswaId) {
       const sem = document.getElementById('filterSemester').value;
-      const kls = document.getElementById('filterKelas').value;
+      const stu = state.students.find(s => s.ID === siswaId);
+      const kls = (stu && stu.Kelas) || document.getElementById('filterKelas').value;
       const mapel = document.getElementById('filterMapel').value;
       const tp = state.settings.TahunPelajaran;
       let row = state.grades.find(g => g.SiswaID === siswaId && g.Semester === sem && g.Kelas === kls && g.MataPelajaran === mapel);
@@ -1065,20 +1079,102 @@
     function syncFiltersFromSettings() {
       document.getElementById('filterJenjang').value = state.settings.Jenjang || 'SMP/MTs';
       populateClassOptions();
-      if (state.settings.Kelas) document.getElementById('filterKelas').value = state.settings.Kelas;
       document.getElementById('filterSemester').value = state.settings.Semester || 'Ganjil';
       populateMapelOptions();
       if (state.settings.MataPelajaran) document.getElementById('filterMapel').value = state.settings.MataPelajaran;
     }
 
-    function populateClassOptions() {
+    function getAllClassesForJenjang() {
       const jenjang = document.getElementById('filterJenjang').value;
-      const all = Array.from(new Set([...(JENJANG_PRESETS[jenjang] || []), ...state.customClasses, ...state.students.filter(s => s.Jenjang === jenjang || !s.Jenjang).map(s => s.Kelas).filter(Boolean)]));
-      const sel = document.getElementById('filterKelas');
-      const prev = sel.value;
-      sel.innerHTML = all.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      if (all.includes(prev)) sel.value = prev;
-      else if (all.includes(state.settings.Kelas)) sel.value = state.settings.Kelas;
+      return Array.from(new Set([
+        ...(JENJANG_PRESETS[jenjang] || []),
+        ...state.customClasses,
+        ...state.students.filter(s => s.Jenjang === jenjang || !s.Jenjang).map(s => s.Kelas).filter(Boolean)
+      ]));
+    }
+
+    function getSelectedClasses() {
+      const list = Array.isArray(state.selectedClasses) ? state.selectedClasses.filter(Boolean) : [];
+      if (list.length) return list;
+      const fallback = document.getElementById('filterKelas').value || state.settings.Kelas || '7J';
+      return [fallback];
+    }
+
+    function getSelectedClassesLabel() {
+      const list = getSelectedClasses();
+      return list.length <= 3 ? list.join(', ') : `${list.length} Kelas (${list.slice(0, 2).join(', ')}...)`;
+    }
+
+    function toggleKelasDropdown() {
+      document.getElementById('kelasDropdownMenu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('kelasDropdownWrap');
+      const menu = document.getElementById('kelasDropdownMenu');
+      if (wrap && menu && !wrap.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function populateClassOptions() {
+      const all = getAllClassesForJenjang();
+      let selected = (state.selectedClasses || []).filter(c => all.includes(c));
+      if (!selected.length) {
+        const def = all.includes(state.settings.Kelas) ? state.settings.Kelas : (all[0] || '7J');
+        selected = [def];
+      }
+      state.selectedClasses = selected;
+      localStorage.setItem('sinilai_selected_classes', JSON.stringify(selected));
+      document.getElementById('filterKelas').value = selected[0];
+      document.getElementById('kelasDropdownLabel').textContent = selected.length === 1
+        ? selected[0]
+        : `${selected.length} Kelas (${selected.slice(0, 2).join(', ')}${selected.length > 2 ? ', ...' : ''})`;
+
+      const container = document.getElementById('kelasChecklistItems');
+      if (container) {
+        container.innerHTML = all.map(c => {
+          const checked = selected.includes(c) ? 'checked' : '';
+          const cnt = state.students.filter(s => s.Kelas === c && s.Status !== 'Nonaktif').length;
+          return `
+            <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl hover:bg-[#F7F5FE] cursor-pointer text-xs">
+              <span class="flex items-center gap-2 font-semibold text-[#1E1B3A]">
+                <input type="checkbox" value="${escapeHtml(c)}" ${checked} onchange="onToggleClassCheckbox(this)"
+                  class="w-4 h-4 rounded accent-[#6C3FF5] cursor-pointer">
+                <span>${escapeHtml(c)}</span>
+              </span>
+              ${cnt > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#EFEAFE] text-[#6C3FF5]">${cnt}</span>` : ''}
+            </label>
+          `;
+        }).join('');
+      }
+    }
+
+    function onToggleClassCheckbox(cb) {
+      const val = cb.value;
+      let list = [...(state.selectedClasses || [])];
+      if (cb.checked) {
+        if (!list.includes(val)) list.push(val);
+      } else {
+        if (list.length <= 1) {
+          cb.checked = true;
+          showToast('Minimal 1 kelas harus dipilih.', 'warning');
+          return;
+        }
+        list = list.filter(c => c !== val);
+      }
+      state.selectedClasses = list;
+      localStorage.setItem('sinilai_selected_classes', JSON.stringify(list));
+      populateClassOptions();
+      onContextChange();
+    }
+
+    function selectAllClasses(allFlag) {
+      const all = getAllClassesForJenjang();
+      state.selectedClasses = allFlag ? [...all] : [all[0] || '7J'];
+      localStorage.setItem('sinilai_selected_classes', JSON.stringify(state.selectedClasses));
+      populateClassOptions();
+      onContextChange();
     }
 
     function populateMapelOptions() {
@@ -1090,10 +1186,15 @@
       else if (all.includes(state.settings.MataPelajaran)) sel.value = state.settings.MataPelajaran;
     }
 
-    function onJenjangChange() { state.settings.Jenjang = document.getElementById('filterJenjang').value; populateClassOptions(); onContextChange(); }
+    function onJenjangChange() {
+      state.settings.Jenjang = document.getElementById('filterJenjang').value;
+      state.selectedClasses = [];
+      populateClassOptions();
+      onContextChange();
+    }
     function onContextChange() {
       state.settings.Jenjang = document.getElementById('filterJenjang').value;
-      state.settings.Kelas = document.getElementById('filterKelas').value;
+      state.settings.Kelas = getSelectedClasses()[0];
       state.settings.Semester = document.getElementById('filterSemester').value;
       state.settings.MataPelajaran = document.getElementById('filterMapel').value;
       saveToLocalCache();
@@ -1105,8 +1206,8 @@
       if (!input || !input.trim()) return;
       const val = input.trim();
       if (!state.customClasses.includes(val)) { state.customClasses.push(val); localStorage.setItem('sinilai_custom_classes', JSON.stringify(state.customClasses)); }
+      if (!state.selectedClasses.includes(val)) state.selectedClasses.push(val);
       populateClassOptions();
-      document.getElementById('filterKelas').value = val;
       onContextChange();
     }
 
@@ -1126,9 +1227,9 @@
     }
 
     function getFilteredStudents() {
-      const kelas = document.getElementById('filterKelas').value;
+      const selected = getSelectedClasses();
       const q = state.searchQuery;
-      return state.students.filter(s => s.Status !== 'Nonaktif' && s.Kelas === kelas && (!q || (s.NamaSiswa || '').toLowerCase().includes(q) || (s.NISN || '').toLowerCase().includes(q)));
+      return state.students.filter(s => s.Status !== 'Nonaktif' && selected.includes(s.Kelas) && (!q || (s.NamaSiswa || '').toLowerCase().includes(q) || (s.NISN || '').toLowerCase().includes(q)));
     }
 
     function renderAll() {
@@ -1151,7 +1252,7 @@
 
     function renderStatsAndChart() {
       const s = state.settings;
-      const kls = document.getElementById('filterKelas').value;
+      const kls = getSelectedClassesLabel();
       const sem = document.getElementById('filterSemester').value;
       const mapel = document.getElementById('filterMapel').value;
       const kktp = Number(s.KKTP || 75);
@@ -1161,7 +1262,8 @@
       document.getElementById('kktpBadge').textContent = kktp;
       document.getElementById('statKktpLabel').textContent = kktp;
 
-      const classStudents = state.students.filter(st => st.Kelas === kls && st.Status !== 'Nonaktif');
+      const selectedClasses = getSelectedClasses();
+      const classStudents = state.students.filter(st => selectedClasses.includes(st.Kelas) && st.Status !== 'Nonaktif');
       const countL = classStudents.filter(st => st.JK === 'L').length;
       const countP = classStudents.filter(st => st.JK === 'P').length;
       document.getElementById('statTotalSiswa').textContent = classStudents.length;
@@ -1174,7 +1276,7 @@
       const colCnts = { P1: 0, P2: 0, P3: 0, UH: 0, PTS: 0, ASAS: 0 };
 
       classStudents.forEach(st => {
-        const g = state.grades.find(gr => gr.SiswaID === st.ID && gr.Semester === sem && gr.Kelas === kls && gr.MataPelajaran === mapel);
+        const g = state.grades.find(gr => gr.SiswaID === st.ID && gr.Semester === sem && gr.Kelas === st.Kelas && gr.MataPelajaran === mapel);
         if (g) {
           const calc = computeGrades(g);
           if (calc.rapotP !== '') { sumP += calc.rapotP; cntP++; if (calc.rapotP >= kktp) tuntas++; }
@@ -1342,7 +1444,7 @@
       const s = state.settings, kls = document.getElementById('filterKelas').value, sem = document.getElementById('filterSemester').value, mapel = document.getElementById('filterMapel').value, kktp = Number(s.KKTP || 75);
       document.getElementById('raporHeaderSchool').textContent = s.NamaSekolah;
       document.getElementById('raporHeaderAddress').textContent = s.AlamatSekolah;
-      document.getElementById('raporMetaKelas').textContent = `Kelas: ${kls}`;
+      document.getElementById('raporMetaKelas').textContent = `Kelas: ${getSelectedClassesLabel()}`;
       document.getElementById('raporMetaMapel').textContent = `Mapel: ${mapel}`;
       document.getElementById('raporMetaSemester').textContent = `Semester: ${sem}`;
       document.getElementById('raporMetaTahun').textContent = `TP: ${s.TahunPelajaran}`;
@@ -1431,7 +1533,7 @@
     // TEMPLATE EXCEL (.XLSX) & IMPORT CEPAT VIA SHEETJS
     // =========================================================================
     function openExcelModal() {
-      document.getElementById('excelKelasLabel').textContent = document.getElementById('filterKelas').value;
+      document.getElementById('excelKelasLabel').textContent = getSelectedClassesLabel();
       document.getElementById('excelFileInput').value = '';
       openModal('excelModal');
     }
@@ -1470,10 +1572,11 @@
     }
 
     function downloadExcelTemplate() {
-      const kls = document.getElementById('filterKelas').value || '7J';
+      const selectedClasses = getSelectedClasses();
+      const kls = getSelectedClassesLabel();
       const sem = document.getElementById('filterSemester').value || 'Ganjil';
       const mapel = document.getElementById('filterMapel').value || 'Mapel';
-      const students = state.students.filter(s => s.Kelas === kls && s.Status !== 'Nonaktif');
+      const students = state.students.filter(s => selectedClasses.includes(s.Kelas) && s.Status !== 'Nonaktif');
 
       const headers = ['No', 'NISN', 'NamaSiswa', 'JK', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'UH', 'PTS', 'ASAS', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'Sakit', 'Izin', 'Alpa', 'Catatan'];
       const rows = [headers];
@@ -1543,9 +1646,10 @@
     }
 
     function downloadStudentTemplate() {
-      const kls = document.getElementById('filterKelas').value || '7J';
+      const selectedClasses = getSelectedClasses();
+      const kls = getSelectedClassesLabel();
       const jenjang = document.getElementById('filterJenjang').value || 'SMP/MTs';
-      const students = state.students.filter(s => s.Kelas === kls && s.Status !== 'Nonaktif');
+      const students = state.students.filter(s => selectedClasses.includes(s.Kelas) && s.Status !== 'Nonaktif');
 
       const headers = ['No', 'NISN', 'NamaSiswa', 'JK', 'Jenjang', 'Kelas'];
       const rows = [headers];
@@ -1713,11 +1817,11 @@
     // =========================================================================
     async function saveAllCurrentGrades() {
       const btn = document.getElementById('btnSaveGrades');
-      const kls = document.getElementById('filterKelas').value, sem = document.getElementById('filterSemester').value, mapel = document.getElementById('filterMapel').value;
-      const students = state.students.filter(st => st.Kelas === kls && st.Status !== 'Nonaktif');
+      const selectedClasses = getSelectedClasses(), sem = document.getElementById('filterSemester').value, mapel = document.getElementById('filterMapel').value;
+      const students = state.students.filter(st => selectedClasses.includes(st.Kelas) && st.Status !== 'Nonaktif');
       const batch = students.map(st => {
         const g = getOrCreateGrade(st.ID), calc = computeGrades(g);
-        return { ...g, RataP: calc.rataP, RapotP: calc.rapotP, RataK: calc.rataK, RapotK: calc.rapotK, Kelas: kls, Semester: sem, MataPelajaran: mapel };
+        return { ...g, RataP: calc.rataP, RapotP: calc.rapotP, RataK: calc.rataK, RapotK: calc.rapotK, Kelas: st.Kelas, Semester: sem, MataPelajaran: mapel };
       });
       saveToLocalCache();
       if (!gasUrl) { showToast(`${batch.length} nilai siswa tersimpan lokal.`, 'info'); return; }
@@ -1901,7 +2005,7 @@
     function saveA4Edits() {
       const sheet = document.getElementById('a4Sheet');
       const s = state.settings;
-      const kls = document.getElementById('filterKelas').value;
+      const kls = getSelectedClassesLabel();
       const sem = document.getElementById('filterSemester').value;
       const mapel = document.getElementById('filterMapel').value;
 
@@ -1950,7 +2054,7 @@
       sheet.className = `a4-sheet ${orient} ${a4EditMode ? 'a4-editable' : ''}`;
 
       const s = state.settings;
-      const kls = document.getElementById('filterKelas').value;
+      const kls = getSelectedClassesLabel();
       const sem = document.getElementById('filterSemester').value;
       const mapel = document.getElementById('filterMapel').value;
       const jenjang = document.getElementById('filterJenjang').value;
