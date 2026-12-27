@@ -420,26 +420,31 @@
             </div>
           </section>
 
-          <!-- TAB 3: KEHADIRAN (S/I/A) -->
+          <!-- TAB 3: KEHADIRAN (CHECKLIST PER PERTEMUAN & S/I/A) -->
           <section id="panel-hadir" class="hidden bg-white rounded-[22px] border border-[#ECEAF6] shadow-sm overflow-hidden">
-            <div class="no-print px-4 py-3 bg-[#FAF9FE] border-b border-[#ECEAF6] flex items-center justify-between">
-              <p class="text-xs text-[#6F6B88]">Rekap Sakit (S), Izin (I), Alpa (A), dan catatan guru.</p>
-              <button type="button" onclick="saveAllCurrentGrades()" class="text-xs font-bold text-[#6C3FF5] hover:underline">Simpan Kehadiran</button>
+            <div class="no-print px-4 py-3 bg-[#FAF9FE] border-b border-[#ECEAF6] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-xs text-[#6F6B88]">Centang (✓) = <strong>Hadir</strong>. Jika tidak hadir, hilangkan centang lalu pilih <strong>Sakit / Izin / Alpa</strong>.</p>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Hadir</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">S = Sakit</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">I = Izin</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">A = Alpa</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="meetingCountSelect" class="text-[11px] font-bold text-[#5C587A]">Pertemuan:</label>
+                <select id="meetingCountSelect" onchange="changeMeetingCount(this.value)" class="rounded-xl border border-[#E5E3F1] bg-white px-2.5 py-1 text-xs font-bold text-[#1E1B3A] outline-none">
+                  <option value="8">8 Pertemuan</option>
+                  <option value="12" selected>12 Pertemuan</option>
+                  <option value="16">16 Pertemuan</option>
+                  <option value="20">20 Pertemuan</option>
+                </select>
+                <button type="button" onclick="markAllMeetingsPresent()" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Hadir Semua</button>
+                <button type="button" onclick="saveAllCurrentGrades()" class="px-3 py-1 rounded-xl text-xs font-bold text-white bg-[#6C3FF5] hover:bg-[#5429D6]">Simpan Kehadiran</button>
+              </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-[#F6F5FB] text-[#5C587A] text-[11px] uppercase">
-                    <th class="px-4 py-3 text-center w-12">No</th>
-                    <th class="px-4 py-3">Nama Siswa</th>
-                    <th class="px-4 py-3 text-center w-14">L/P</th>
-                    <th class="px-3 py-3 text-center w-20">S</th>
-                    <th class="px-3 py-3 text-center w-20">I</th>
-                    <th class="px-3 py-3 text-center w-20">A</th>
-                    <th class="px-3 py-3 text-center w-20">Total</th>
-                    <th class="px-4 py-3">Catatan Guru</th>
-                  </tr>
-                </thead>
+                <thead id="hadirThead"></thead>
                 <tbody id="hadirTbody" class="divide-y divide-[#F1EFF9] text-sm"></tbody>
               </table>
             </div>
@@ -928,6 +933,9 @@
       selectedClasses: JSON.parse(localStorage.getItem('sinilai_selected_classes') || '[]'),
       mapelClasses: JSON.parse(localStorage.getItem('sinilai_mapel_classes') || '{}'),
       usedMapels: JSON.parse(localStorage.getItem('sinilai_used_mapels') || '[]'),
+      attendance: JSON.parse(localStorage.getItem('sinilai_attendance') || '{}'),
+      meetingDates: JSON.parse(localStorage.getItem('sinilai_meeting_dates') || '{}'),
+      meetingCount: Number(localStorage.getItem('sinilai_meeting_count') || '12'),
       activeTab: 'nilai',
       scoreMode: 'all',
       searchQuery: ''
@@ -1703,34 +1711,235 @@
       }).join('');
     }
 
+    function getMeetingContextKey() {
+      const sem = document.getElementById('filterSemester')?.value || state.settings.Semester;
+      const mapel = document.getElementById('filterMapel')?.value || state.settings.MataPelajaran;
+      return `${state.settings.TahunPelajaran}|${sem}|${getSelectedClassesLabel()}|${mapel}`;
+    }
+
+    function getOrCreateAttendanceMap(gradeRow, count) {
+      if (!state.attendance[gradeRow.ID]) {
+        const map = {};
+        const s = Math.max(0, Number(gradeRow.Sakit) || 0);
+        const i = Math.max(0, Number(gradeRow.Izin) || 0);
+        const a = Math.max(0, Number(gradeRow.Alpa) || 0);
+        let idx = 1;
+        for (let k = 0; k < s && idx <= count; k++, idx++) map[idx] = 'S';
+        for (let k = 0; k < i && idx <= count; k++, idx++) map[idx] = 'I';
+        for (let k = 0; k < a && idx <= count; k++, idx++) map[idx] = 'A';
+        while (idx <= count) { map[idx] = 'H'; idx++; }
+        state.attendance[gradeRow.ID] = map;
+      } else {
+        for (let m = 1; m <= count; m++) {
+          if (!state.attendance[gradeRow.ID][m]) state.attendance[gradeRow.ID][m] = 'H';
+        }
+      }
+      return state.attendance[gradeRow.ID];
+    }
+
+    function syncAttendanceTotals(gradeRow, count) {
+      const map = getOrCreateAttendanceMap(gradeRow, count);
+      let h = 0, s = 0, i = 0, a = 0;
+      for (let m = 1; m <= count; m++) {
+        const st = map[m] || 'H';
+        if (st === 'S') s++;
+        else if (st === 'I') i++;
+        else if (st === 'A') a++;
+        else h++;
+      }
+      gradeRow.Sakit = String(s);
+      gradeRow.Izin = String(i);
+      gradeRow.Alpa = String(a);
+      return { h, s, i, a, absentTotal: s + i + a };
+    }
+
+    function saveAttendanceState() {
+      localStorage.setItem('sinilai_attendance', JSON.stringify(state.attendance));
+      localStorage.setItem('sinilai_meeting_dates', JSON.stringify(state.meetingDates));
+      localStorage.setItem('sinilai_meeting_count', String(state.meetingCount));
+      saveToLocalCache();
+    }
+
+    function changeMeetingCount(val) {
+      state.meetingCount = Math.max(1, Math.min(20, Number(val) || 12));
+      saveAttendanceState();
+      renderHadirTable();
+    }
+
+    function onMeetingDateInput(m, val) {
+      const ctx = getMeetingContextKey();
+      if (!state.meetingDates[ctx]) state.meetingDates[ctx] = {};
+      state.meetingDates[ctx][m] = val;
+      saveAttendanceState();
+    }
+
+    function toggleMeetingAllPresent(m) {
+      const students = getFilteredStudents();
+      if (!students.length) return;
+      const count = state.meetingCount || 12;
+      const allPresent = students.every(st => {
+        const g = getOrCreateGrade(st.ID);
+        return (getOrCreateAttendanceMap(g, count)[m] || 'H') === 'H';
+      });
+      const nextStatus = allPresent ? 'A' : 'H';
+      students.forEach(st => {
+        const g = getOrCreateGrade(st.ID);
+        const map = getOrCreateAttendanceMap(g, count);
+        map[m] = nextStatus;
+        syncAttendanceTotals(g, count);
+      });
+      saveAttendanceState();
+      renderHadirTable();
+      showToast(nextStatus === 'H' ? `Pertemuan ${m}: semua siswa ditandai Hadir.` : `Pertemuan ${m}: semua siswa ditandai Alpa.`, 'info');
+    }
+
+    function markAllMeetingsPresent() {
+      const students = getFilteredStudents();
+      if (!students.length) return;
+      const count = state.meetingCount || 12;
+      students.forEach(st => {
+        const g = getOrCreateGrade(st.ID);
+        const map = getOrCreateAttendanceMap(g, count);
+        for (let m = 1; m <= count; m++) map[m] = 'H';
+        syncAttendanceTotals(g, count);
+      });
+      saveAttendanceState();
+      renderHadirTable();
+      showToast('Semua pertemuan ditandai Hadir.', 'success');
+    }
+
+    function getAbsentSelectClass(code) {
+      if (code === 'S') return 'bg-amber-50 text-amber-800 border-amber-300';
+      if (code === 'I') return 'bg-sky-50 text-sky-800 border-sky-300';
+      return 'bg-rose-50 text-rose-800 border-rose-300';
+    }
+
     function renderHadirTable() {
+      const count = state.meetingCount || 12;
+      const selCount = document.getElementById('meetingCountSelect');
+      if (selCount && String(selCount.value) !== String(count)) selCount.value = String(count);
+
+      const ctx = getMeetingContextKey();
+      const dates = state.meetingDates[ctx] || {};
+      const thead = document.getElementById('hadirThead');
+      if (thead) {
+        let thMeetings = '';
+        for (let m = 1; m <= count; m++) {
+          const dVal = dates[m] || '';
+          thMeetings += `
+            <th class="px-1.5 py-2 text-center border-l border-[#ECEAF6] min-w-[74px]">
+              <div class="flex flex-col items-center gap-1">
+                <button type="button" onclick="toggleMeetingAllPresent(${m})" title="Klik untuk centang/batal semua di Pertemuan ${m}" class="text-[10px] font-extrabold text-[#5429D6] hover:underline">P${m}</button>
+                <input type="text" value="${escapeHtml(dVal)}" oninput="onMeetingDateInput(${m}, this.value)" placeholder="Tgl" class="w-14 text-center rounded-md border border-[#E5E3F1] bg-white px-1 py-0.5 text-[10px] font-semibold text-[#5C587A] outline-none focus:border-[#6C3FF5]">
+              </div>
+            </th>`;
+        }
+        thead.innerHTML = `
+          <tr class="bg-[#F6F5FB] text-[#5C587A] text-[11px] uppercase">
+            <th class="px-3 py-2.5 text-center w-10 sticky left-0 bg-[#F6F5FB] z-10">No</th>
+            <th class="px-3 py-2.5 min-w-[170px] sticky left-10 bg-[#F6F5FB] z-10 border-r border-[#ECEAF6]">Nama Siswa</th>
+            <th class="px-2 py-2.5 text-center w-12">L/P</th>
+            ${thMeetings}
+            <th class="px-2 py-2.5 text-center w-14 border-l border-[#ECEAF6] text-emerald-700">H</th>
+            <th class="px-2 py-2.5 text-center w-12 text-amber-700">S</th>
+            <th class="px-2 py-2.5 text-center w-12 text-sky-700">I</th>
+            <th class="px-2 py-2.5 text-center w-12 text-rose-700">A</th>
+            <th class="px-3 py-2.5 min-w-[140px]">Catatan Guru</th>
+          </tr>
+        `;
+      }
+
       const students = getFilteredStudents();
       const tbody = document.getElementById('hadirTbody');
-      if (!students.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">Belum ada data siswa.</td></tr>`; return; }
+      if (!students.length) {
+        tbody.innerHTML = `<tr><td colspan="${8 + count}" class="py-8 text-center text-xs text-slate-400">Belum ada data siswa.</td></tr>`;
+        return;
+      }
+
       tbody.innerHTML = students.map((st, idx) => {
         const g = getOrCreateGrade(st.ID);
-        const total = (Number(g.Sakit) || 0) + (Number(g.Izin) || 0) + (Number(g.Alpa) || 0);
+        const map = getOrCreateAttendanceMap(g, count);
+        const totals = syncAttendanceTotals(g, count);
+
+        let meetingCells = '';
+        for (let m = 1; m <= count; m++) {
+          const val = map[m] || 'H';
+          const isPresent = val === 'H';
+          meetingCells += `
+            <td class="px-1 py-1.5 text-center border-l border-[#F1EFF9] align-middle">
+              <div class="inline-flex flex-col items-center gap-1">
+                <label class="inline-flex items-center gap-1 cursor-pointer select-none">
+                  <input type="checkbox" ${isPresent ? 'checked' : ''} data-sid="${escapeHtml(st.ID)}" data-m="${m}" onchange="onMeetingCheckChange(this)" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer">
+                  ${isPresent ? '<span class="text-[10px] font-bold text-emerald-700">Hadir</span>' : ''}
+                </label>
+                ${!isPresent ? `
+                  <select data-sid="${escapeHtml(st.ID)}" data-m="${m}" onchange="onMeetingReasonChange(this)" class="rounded-lg border px-1 py-0.5 text-[10px] font-bold outline-none cursor-pointer ${getAbsentSelectClass(val)}">
+                    <option value="S" ${val === 'S' ? 'selected' : ''}>Sakit</option>
+                    <option value="I" ${val === 'I' ? 'selected' : ''}>Izin</option>
+                    <option value="A" ${val === 'A' ? 'selected' : ''}>Alpa</option>
+                  </select>
+                ` : ''}
+              </div>
+            </td>
+          `;
+        }
+
         return `
           <tr class="hover:bg-[#FAF9FE]">
-            <td class="px-4 py-2.5 text-center text-xs text-[#8A86A3]">${idx + 1}</td>
-            <td class="px-4 py-2.5 font-bold text-[#1E1B3A] text-xs">${escapeHtml(st.NamaSiswa)}</td>
-            <td class="px-4 py-2.5 text-center text-xs font-bold text-[#6F6B88]">${escapeHtml(st.JK)}</td>
-            <td class="px-3 py-2 text-center"><input type="number" min="0" value="${escapeHtml(g.Sakit || '0')}" data-sid="${escapeHtml(st.ID)}" data-hcol="Sakit" oninput="onHadirInput(this)" class="score-input"></td>
-            <td class="px-3 py-2 text-center"><input type="number" min="0" value="${escapeHtml(g.Izin || '0')}" data-sid="${escapeHtml(st.ID)}" data-hcol="Izin" oninput="onHadirInput(this)" class="score-input"></td>
-            <td class="px-3 py-2 text-center"><input type="number" min="0" value="${escapeHtml(g.Alpa || '0')}" data-sid="${escapeHtml(st.ID)}" data-hcol="Alpa" oninput="onHadirInput(this)" class="score-input"></td>
-            <td id="absenTotal-${escapeHtml(st.ID)}" class="px-3 py-2.5 text-center font-bold text-[#1E1B3A]">${total}</td>
-            <td class="px-4 py-2"><input type="text" value="${escapeHtml(g.Catatan || '')}" data-sid="${escapeHtml(st.ID)}" data-hcol="Catatan" oninput="onHadirInput(this)" placeholder="Catatan..." class="w-full rounded-xl border border-[#E5E3F1] px-2.5 py-1.5 text-xs"></td>
+            <td class="px-3 py-2 text-center text-xs text-[#8A86A3] sticky left-0 bg-white z-10">${idx + 1}</td>
+            <td class="px-3 py-2 font-bold text-[#1E1B3A] text-xs sticky left-10 bg-white z-10 border-r border-[#F1EFF9] whitespace-nowrap">${escapeHtml(st.NamaSiswa)}</td>
+            <td class="px-2 py-2 text-center text-xs font-bold text-[#6F6B88]">${escapeHtml(st.JK)}</td>
+            ${meetingCells}
+            <td id="hadirH-${escapeHtml(st.ID)}" class="px-2 py-2 text-center text-xs font-extrabold text-emerald-700 border-l border-[#F1EFF9] bg-emerald-50/40">${totals.h}</td>
+            <td id="hadirS-${escapeHtml(st.ID)}" class="px-2 py-2 text-center text-xs font-bold text-amber-700 bg-amber-50/40">${totals.s}</td>
+            <td id="hadirI-${escapeHtml(st.ID)}" class="px-2 py-2 text-center text-xs font-bold text-sky-700 bg-sky-50/40">${totals.i}</td>
+            <td id="hadirA-${escapeHtml(st.ID)}" class="px-2 py-2 text-center text-xs font-bold text-rose-700 bg-rose-50/40">${totals.a}</td>
+            <td class="px-3 py-1.5"><input type="text" value="${escapeHtml(g.Catatan || '')}" data-sid="${escapeHtml(st.ID)}" data-hcol="Catatan" oninput="onHadirInput(this)" placeholder="Catatan..." class="w-full rounded-xl border border-[#E5E3F1] px-2.5 py-1.5 text-xs"></td>
           </tr>
         `;
       }).join('');
     }
 
+    function updateHadirRowSummary(sid, totals) {
+      const hEl = document.getElementById(`hadirH-${sid}`);
+      const sEl = document.getElementById(`hadirS-${sid}`);
+      const iEl = document.getElementById(`hadirI-${sid}`);
+      const aEl = document.getElementById(`hadirA-${sid}`);
+      if (hEl) hEl.textContent = totals.h;
+      if (sEl) sEl.textContent = totals.s;
+      if (iEl) iEl.textContent = totals.i;
+      if (aEl) aEl.textContent = totals.a;
+    }
+
+    function onMeetingCheckChange(checkbox) {
+      const sid = checkbox.dataset.sid;
+      const m = Number(checkbox.dataset.m);
+      const count = state.meetingCount || 12;
+      const g = getOrCreateGrade(sid);
+      const map = getOrCreateAttendanceMap(g, count);
+      map[m] = checkbox.checked ? 'H' : 'S';
+      const totals = syncAttendanceTotals(g, count);
+      saveAttendanceState();
+      renderHadirTable();
+      updateHadirRowSummary(sid, totals);
+    }
+
+    function onMeetingReasonChange(select) {
+      const sid = select.dataset.sid;
+      const m = Number(select.dataset.m);
+      const count = state.meetingCount || 12;
+      const g = getOrCreateGrade(sid);
+      const map = getOrCreateAttendanceMap(g, count);
+      map[m] = select.value;
+      select.className = `rounded-lg border px-1 py-0.5 text-[10px] font-bold outline-none cursor-pointer ${getAbsentSelectClass(select.value)}`;
+      const totals = syncAttendanceTotals(g, count);
+      saveAttendanceState();
+      updateHadirRowSummary(sid, totals);
+    }
+
     function onHadirInput(input) {
       const g = getOrCreateGrade(input.dataset.sid);
       g[input.dataset.hcol] = input.value;
-      const tot = (Number(g.Sakit) || 0) + (Number(g.Izin) || 0) + (Number(g.Alpa) || 0);
-      const el = document.getElementById(`absenTotal-${input.dataset.sid}`);
-      if (el) el.textContent = tot;
       saveToLocalCache();
     }
 
