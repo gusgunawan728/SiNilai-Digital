@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
+  <script>if(typeof XLSX==='undefined'){document.write('<scr'+'ipt src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/scr'+'ipt>');}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -789,7 +790,7 @@
       toast.className = `pointer-events-auto relative overflow-hidden rounded-2xl border px-4 py-3 shadow-lg flex items-center gap-3 ${colors[type] || colors.info}`;
       toast.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0"></i><p class="text-xs font-semibold flex-1">${escapeHtml(message)}</p><div class="absolute bottom-0 left-0 h-1 ${barColors[type] || barColors.info} toast-progress"></div>`;
       container.appendChild(toast);
-      lucide.createIcons({ nodes: [toast] });
+      if (window.lucide) lucide.createIcons({ nodes: [toast] });
       setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 220); }, 3000);
     }
 
@@ -1047,7 +1048,7 @@
       renderRaporTable();
       renderHadirTable();
       renderSiswaTable();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function setRingProgress(elId, pct) {
@@ -1345,11 +1346,43 @@
       openModal('excelModal');
     }
 
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function escapeXml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildSpreadsheetMlSheet(name, rows) {
+      const xmlRows = rows.map((r, rIdx) => {
+        const cells = r.map(cell => {
+          const isHeader = rIdx === 0;
+          const sAttr = isHeader ? ' ss:StyleID="hdr"' : '';
+          const str = cell === null || cell === undefined ? '' : String(cell);
+          const isPureNum = str !== '' && /^\d+(\.\d+)?$/.test(str) && !/^0\d+/.test(str);
+          const type = isPureNum ? 'Number' : 'String';
+          return `<Cell${sAttr}><Data ss:Type="${type}">${escapeXml(str)}</Data></Cell>`;
+        }).join('');
+        return `<Row>${cells}</Row>`;
+      }).join('');
+      return `<Worksheet ss:Name="${escapeXml(name)}"><Table>${xmlRows}</Table></Worksheet>`;
+    }
+
     function downloadExcelTemplate() {
-      if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error'); return; }
-      const kls = document.getElementById('filterKelas').value;
-      const sem = document.getElementById('filterSemester').value;
-      const mapel = document.getElementById('filterMapel').value;
+      const kls = document.getElementById('filterKelas').value || '7J';
+      const sem = document.getElementById('filterSemester').value || 'Ganjil';
+      const mapel = document.getElementById('filterMapel').value || 'Mapel';
       const students = state.students.filter(s => s.Kelas === kls && s.Status !== 'Nonaktif');
 
       const headers = ['No', 'NISN', 'NamaSiswa', 'JK', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'UH', 'PTS', 'ASAS', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'Sakit', 'Izin', 'Alpa', 'Catatan'];
@@ -1370,14 +1403,6 @@
         rows.push([2, '0089491666', 'CONTOH NAMA SISWA 2', 'P', 90, 92, 88, '', '', '', 90, 89, 91, 92, 90, '', '', '', '', '', '', 0, 0, 0, '']);
       }
 
-      const ws = XLSX.utils.aoa_to_sheet(rows);
-      ws['!cols'] = [
-        { wch: 5 }, { wch: 14 }, { wch: 30 }, { wch: 5 },
-        { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 },
-        { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 },
-        { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 24 }
-      ];
-
       const guideRows = [
         ['PANDUAN PENGISIAN TEMPLATE NILAI SINILAI DIGITAL'],
         ['Kelas / Rombel', kls],
@@ -1390,30 +1415,90 @@
         ['3. Isi nilai angka 0 - 100 pada kolom P1-P6, UH, PTS, ASAS, dan K1-K8 (kosongkan jika belum ada).'],
         ['4. Setelah selesai diisi, simpan file Excel ini lalu upload kembali lewat tombol "Upload Excel Terisi" di aplikasi.']
       ];
-      const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
-      wsGuide['!cols'] = [{ wch: 32 }, { wch: 55 }];
 
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'TEMPLATE_NILAI');
-      XLSX.utils.book_append_sheet(wb, wsGuide, 'PANDUAN_PENGISIAN');
-      XLSX.writeFile(wb, `Template_Nilai_${kls}_${mapel.replace(/\s+/g, '_')}_${sem}.xlsx`);
-      showToast('Template Excel (.xlsx) berhasil diunduh!', 'success');
+      const safeBase = `Template_Nilai_${kls}_${mapel.replace(/[^a-zA-Z0-9]+/g, '_')}_${sem}`;
+
+      if (typeof XLSX !== 'undefined') {
+        try {
+          const ws = XLSX.utils.aoa_to_sheet(rows);
+          ws['!cols'] = [
+            { wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 5 },
+            { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 },
+            { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 },
+            { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 24 }
+          ];
+          const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
+          wsGuide['!cols'] = [{ wch: 34 }, { wch: 55 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'TEMPLATE_NILAI');
+          XLSX.utils.book_append_sheet(wb, wsGuide, 'PANDUAN_PENGISIAN');
+          const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+          triggerBlobDownload(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), safeBase + '.xlsx');
+          showToast('Template Excel (.xlsx) berhasil diunduh!', 'success');
+          return;
+        } catch (err) {
+          console.warn('XLSX write fallback:', err);
+        }
+      }
+
+      // Fallback murni JS (Excel XML .xls) jika offline / CDN SheetJS diblokir
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>` +
+        `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
+        `<Styles><Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#1E1B3A"/><Interior ss:Color="#EFEAFE" ss:Pattern="Solid"/></Style></Styles>` +
+        buildSpreadsheetMlSheet('TEMPLATE_NILAI', rows) +
+        buildSpreadsheetMlSheet('PANDUAN_PENGISIAN', guideRows) +
+        `</Workbook>`;
+      triggerBlobDownload(new Blob(['\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8;' }), safeBase + '.xls');
+      showToast('Template Excel (.xls) berhasil diunduh!', 'success');
     }
 
     function exportCurrentExcel() {
       downloadExcelTemplate();
     }
 
+    function parseFallbackSpreadsheet(text) {
+      const trimmed = text.trim();
+      if (trimmed.startsWith('<?xml') || trimmed.includes('<Workbook')) {
+        const doc = new DOMParser().parseFromString(trimmed, 'text/xml');
+        const wsList = Array.from(doc.getElementsByTagName('Worksheet'));
+        const targetWs = wsList.find(w => w.getAttribute('ss:Name') === 'TEMPLATE_NILAI') || wsList[0];
+        if (!targetWs) return [];
+        const xmlRows = Array.from(targetWs.getElementsByTagName('Row'));
+        if (xmlRows.length < 2) return [];
+        const extractRow = r => Array.from(r.getElementsByTagName('Cell')).map(c => c.textContent.trim());
+        const headers = extractRow(xmlRows[0]);
+        return xmlRows.slice(1).map(r => {
+          const vals = extractRow(r), obj = {};
+          headers.forEach((h, i) => { if (h) obj[h] = vals[i] || ''; });
+          return obj;
+        });
+      }
+      const lines = trimmed.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return [];
+      const delim = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') ? ';' : ',');
+      const headers = lines[0].split(delim).map(h => h.replace(/^"|"$/g, '').trim());
+      return lines.slice(1).map(line => {
+        const vals = line.split(delim).map(v => v.replace(/^"|"$/g, '').trim()), obj = {};
+        headers.forEach((h, i) => { if (h) obj[h] = vals[i] || ''; });
+        return obj;
+      });
+    }
+
     async function handleExcelUpload(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      if (typeof XLSX === 'undefined') { showToast('Library Excel belum siap.', 'error'); return; }
 
       try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheetName = wb.SheetNames.includes('TEMPLATE_NILAI') ? 'TEMPLATE_NILAI' : wb.SheetNames[0];
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+        let rows = [];
+        if (typeof XLSX !== 'undefined') {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheetName = wb.SheetNames.includes('TEMPLATE_NILAI') ? 'TEMPLATE_NILAI' : wb.SheetNames[0];
+          rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+        } else {
+          const text = await file.text();
+          rows = parseFallbackSpreadsheet(text);
+        }
 
         if (!rows.length) { showToast('File Excel kosong.', 'warning'); return; }
 
@@ -1635,7 +1720,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
       loadAllData();
     });
   </script>
